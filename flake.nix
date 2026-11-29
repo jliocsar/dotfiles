@@ -67,7 +67,8 @@
         langs = homeModule ./nix/home/langs.nix;
         agents = homeModule ./nix/home/agents.nix;
         links = homeModule ./nix/home/links.nix;
-        # Everything the laptop runs. The desktop module joins in step 4.
+        desktop = homeModule ./nix/home/desktop.nix;
+        # Everything the laptop runs.
         default = {
           imports = with self.homeModules; [
             cli
@@ -76,6 +77,7 @@
             langs
             agents
             links
+            desktop
           ];
         };
       };

@@ -8,6 +8,21 @@ in
   nub = pkgs.callPackage ./nub.nix { };
   tigris = pkgs.callPackage ./tigris.nix { };
 
+  # desktop
+  hex = pkgs.callPackage ./anomaly.nix {
+    pname = "hex";
+    version = "3.5.2";
+    sha256 = "785cb502bb556865cda6da9eecb41a52f50734ecef3dfbde99155f776d7f3462";
+  };
+  hokum = pkgs.callPackage ./anomaly.nix {
+    pname = "hokum";
+    version = "0.1.3";
+    sha256 = "11424e2b2d4f9b19defcc6eebde0725bc589637776383d701648eacff70dabd0";
+  };
+  paper = pkgs.callPackage ./paper.nix { };
+  sf-pro = pkgs.callPackage ./sf-pro.nix { };
+  tldraw-office = pkgs.callPackage ./tldraw-office.nix { };
+
   harkctl = npmCli {
     pname = "harkctl";
     dir = ./npm/harkctl;

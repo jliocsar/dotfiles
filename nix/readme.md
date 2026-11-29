@@ -4,7 +4,7 @@ The laptop's setup as a flake: home-manager on elementary OS now, the same
 modules inside NixOS later, and the bits the Agent VMs share.
 
 ```
-home/       home-manager modules (homeModules.*): cli, shell, git, langs, agents, links
+home/       home-manager modules (homeModules.*): cli, shell, git, langs, agents, links, desktop
 nixos/      the future NixOS laptop (nixosConfigurations.laptop) + its system module
 pkgs/       tools nixpkgs and llm-agents.nix don't have yet
 parity/     the parity devshell: does nix give us everything mise does?

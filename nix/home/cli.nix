@@ -6,6 +6,9 @@ let
   jc = self.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
+  # tlaplus ships `tlc`; the old wrapper points at mise's jar.
+  dotfiles.exclude = [ ".local/bin/tlc" ];
+
   home.packages = with pkgs; [
     # was mise [tools]
     betterleaks
