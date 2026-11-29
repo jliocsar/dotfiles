@@ -14,6 +14,8 @@ let
   llm = inputs.llm-agents.packages.${system};
 in
 {
+  imports = [ ./options.nix ];
+
   # was system:fonts
   fonts.fontconfig.enable = true;
 
