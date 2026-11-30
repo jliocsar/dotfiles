@@ -138,9 +138,12 @@ PanelWindow {
             tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off"
             // The captain's voice mode (Mod+Shift+Space): red = live and ready, amber blinking = starting up or
             // waiting on the answer, red ripple = speaking. No dot = off.
-            dot: VoiceMode.busy ? Theme.yellow : VoiceMode.on ? Theme.red : VoiceMode.asleep ? Theme.green : "transparent"
-            dotBlink: VoiceMode.busy
-            dotRipple: VoiceMode.speaking
+            // A Steel voice session (tmp/voice/to says steel, or Steel speaking) shows on the anvil only: JC read the
+            // wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
+            readonly property bool steelVoice: Steel.voiceTo === "steel" || Steel.speaking
+            dot: steelVoice ? "transparent" : VoiceMode.busy ? Theme.yellow : VoiceMode.on ? Theme.red : VoiceMode.asleep ? Theme.green : "transparent"
+            dotBlink: VoiceMode.busy && !steelVoice
+            dotRipple: VoiceMode.speaking && !steelVoice
             active: bridgePopup.visible
             onClicked: bridgePopup.visible = !bridgePopup.visible
             onRightClicked: VoiceMode.toggle()
