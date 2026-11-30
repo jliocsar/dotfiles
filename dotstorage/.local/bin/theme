@@ -31,8 +31,14 @@
 #                         the TUI apps (Claude Code, pi, hunk) wear family F
 #                         instead of theme_family; everything else stays on
 #                         theme_family. Until the next call without it.
-#                         ~/.local/bin/rex-theme-hook uses it for merino, the
-#                         Rex iOS app's theme, while the phone is on a pane.
+#                         (rex-theme-hook used it before 11-30 15:2x to put the
+#                         whole laptop in the phone's mode; kept for going back.)
+#        theme tui FAMILY dark|light
+#                         only the TUI apps (Claude Code, pi, hunk) wear
+#                         FAMILY-MODE; the laptop's mode, state and everything
+#                         else stay as they are. ~/.local/bin/rex-theme-hook runs
+#                         it while the Rex iOS app has a pane (merino).
+#        theme tui reset  the TUI apps back to the laptop's family and mode
 set -euo pipefail
 
 theme_family=zenbones
@@ -317,9 +323,10 @@ apply_mode() {
     fi
 
     # Family first, so a watcher woken by the mode change reads the new pair.
-    # tui-family: what the TUI apps wear (rex-theme-hook reads it).
+    # tui-family/tui-mode: what the TUI apps wear (rex-theme-hook reads them).
     write_state family "$family"
     write_state tui-family "$tui_family"
+    write_state tui-mode "$mode"
     write_state mode "$mode"
 
     local scheme=prefer-dark
@@ -356,8 +363,36 @@ apply_mode() {
     fi
 }
 
+# The TUI apps alone: Claude Code (live, through theme_family's custom file), hunk
+# (next start) and pi (a pinned pair: pi picks light/dark itself, and the pane's
+# terminal may be a phone in the other mode).
+apply_tui() {
+    local tui="$1" mode="$2"
+    write_state tui-family "$tui"
+    write_state tui-mode "$mode"
+    apply_claude_theme "$theme_family" "$mode" "$tui"
+    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$tui-$mode.toml"
+    if command -v jq >/dev/null 2>&1; then
+        if [[ "$tui" == "$theme_family" ]]; then
+            set_json_string "$pi_settings" theme "$tui-light/$tui-dark"
+        else
+            set_json_string "$pi_settings" theme "$tui-$mode/$tui-$mode"
+        fi
+    fi
+}
+
 case "${1:-}" in
     "") current_mode ;;
+    tui)
+        case "${2:-}" in
+            reset) apply_tui "$theme_family" "$(current_mode)" ;;
+            "") echo "usage: theme tui FAMILY dark|light | theme tui reset" >&2; exit 1 ;;
+            *)
+                [[ "${3:-}" =~ ^(dark|light)$ ]] || { echo "usage: theme tui FAMILY dark|light" >&2; exit 1; }
+                apply_tui "$2" "$3"
+                ;;
+        esac
+        ;;
     # Crossfade only when the mode actually changes; `apply` (niri startup,
     # family change) and a same-mode set flip without it.
     dark | light)
@@ -368,7 +403,7 @@ case "${1:-}" in
     apply) apply_mode "$(current_mode)" ;;
     toggle) [[ "$(current_mode)" == dark ]] && apply_mode light 1 || apply_mode dark 1 ;;
     *)
-        echo "Usage: theme [--family FAMILY] [toggle|dark|light|apply]" >&2
+        echo "Usage: theme [--family FAMILY] [toggle|dark|light|apply] | theme tui FAMILY dark|light | theme tui reset" >&2
         exit 1
         ;;
 esac
