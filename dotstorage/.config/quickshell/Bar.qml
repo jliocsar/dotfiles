@@ -34,11 +34,11 @@ PanelWindow {
 
     PwObjectTracker { objects: [bar.sink, bar.source] }
 
-    // `qs ipc call bar toggle calendar|claude|docker|bridge|wifi|power` — keybind-friendly popup toggles.
+    // `qs ipc call bar toggle calendar|claude|docker|bridge|steel|wifi|power` — keybind-friendly popup toggles.
     IpcHandler {
         target: "bar"
         function toggle(name: string): void {
-            const popup = { calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, wifi: wifiPopup, power: powerPopup }[name];
+            const popup = { calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, steel: steelPopup, wifi: wifiPopup, power: powerPopup }[name];
             if (popup) popup.visible = !popup.visible;
         }
     }
@@ -161,10 +161,45 @@ PanelWindow {
             iconSize: 15
             iconColor: !Steel.up ? Theme.dim : Steel.speaking ? Theme.barFg : steel
             tooltip: Steel.tooltip
+            active: steelPopup.visible
             dot: Steel.open > 0 ? Theme.orange : Steel.speaking ? steel : "transparent"
             dotRipple: Steel.speaking
-            onClicked: Steel.openThread()
+            // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
+            onClicked: steelPopup.visible = !steelPopup.visible
             onRightClicked: Steel.talk()
+
+            BarPopup {
+                id: steelPopup
+                anchorItem: steelIndicator
+                contentWidth: 260
+                spacing: 2
+
+                PopupHeader {
+                    icon: "\u{f089b}" // md-anvil
+                    iconColor: steelIndicator.iconColor
+                    title: "Steel"
+                    detail: !Steel.up ? "down" : Steel.open > 0 ? Steel.open + " open for you" : "woke " + Steel.lastWake
+                }
+
+                // The Steel desk, its own app window (steel/app.sh, JC 11-30 "Ship it").
+                MenuRow {
+                    text: "\u{f03cc}  Open Steel" // md-open_in_new
+                    detail: "app window"
+                    onClicked: {
+                        Launch.cmd([Quickshell.env("HOME") + "/Projects/poormans-captain/steel/app.sh"], "steel", "");
+                        steelPopup.visible = false;
+                    }
+                }
+
+                MenuRow {
+                    text: "\u{f0687}  Steel's thread" // md-inbox
+                    detail: "inbox"
+                    onClicked: {
+                        Steel.openThread();
+                        steelPopup.visible = false;
+                    }
+                }
+            }
         }
 
         // Only while the Jagex Launcher is open; click parks it / brings it back.
