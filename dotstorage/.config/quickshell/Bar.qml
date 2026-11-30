@@ -151,8 +151,8 @@ PanelWindow {
             }
         }
 
-        // Steel, JC's work captain (JC picked the anvil, 11-30). Dim = its waiter is down, orange dot = something
-        // open for JC, bright = JC's words go to Steel. Left-click: a popup; right-click: voice with Steel on/off. No keybind.
+        // Steel, JC's work captain (JC picked the anvil, 11-30). Dim = its waiter is down, bright + the voice dot =
+        // JC's words go to Steel. Left-click: a popup; right-click: voice with Steel on/off. No keybind.
         Indicator {
             id: steelIndicator
             // Steel blue-grey, pinned like the brand colours so it reads as Steel in every theme family.
@@ -162,9 +162,9 @@ PanelWindow {
             iconColor: Steel.speaking || Steel.talking ? Theme.barFg : !Steel.up ? Theme.dim : steel
             tooltip: Steel.tooltip
             active: steelPopup.visible
-            // A Steel voice session: the wheel's dot, same rules (VoiceMode.dot), and a lit icon. Otherwise orange =
-            // something open for JC.
-            dot: VoiceMode.owner === "steel" ? VoiceMode.dot("steel") : Steel.open > 0 ? Theme.orange : "transparent"
+            // A Steel voice session: the wheel's dot, same rules (VoiceMode.dot), and a lit icon. The dot means voice
+            // only (JC 11-30 dropped the orange open-for-you dot); the open count is in the tooltip and popup header.
+            dot: VoiceMode.dot("steel")
             dotBlink: VoiceMode.blink("steel")
             dotRipple: VoiceMode.ripple("steel")
             // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
