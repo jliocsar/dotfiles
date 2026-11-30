@@ -164,6 +164,7 @@ PanelWindow {
             dot: Steel.open > 0 ? Theme.orange : Steel.speaking ? steel : "transparent"
             dotRipple: Steel.speaking
             onClicked: Steel.openThread()
+            onRightClicked: Steel.talk()
         }
 
         // Only while the Jagex Launcher is open; click parks it / brings it back.

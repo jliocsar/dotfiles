@@ -21,7 +21,13 @@ Singleton {
     readonly property bool up: beatEpoch > 0 && now - beatEpoch < 40 * 60
     readonly property bool speaking: voiceState === "speaking" && voiceSpeaker === "steel"
     readonly property string lastWake: beatEpoch > 0 ? Qt.formatTime(new Date(beatEpoch * 1000), "HH:mm") : "never"
-    readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake
+    readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake + " · right-click: talk to Steel"
+
+    // Right-click on the anvil (JC 11-30: "right-clicking starts Steel, no 'hey steel' yet"): voice on, talking to
+    // Steel. Already on: only switches who JC talks to, with a chime. Follow-ups in ~45s stay with Steel, then Flint.
+    function talk() {
+        Quickshell.execDetached([root.home + "/Projects/poormans-captain/voice/voice.sh", "on", "--to", "steel"]);
+    }
 
     // Steel's inbox thread is the one named "steel" (its CLAUDE.md). Its id isn't fixed until Steel posts there, so
     // look it up at click time; no thread yet opens the Inbox itself. The Inbox's port can change: inbox.json has it.
