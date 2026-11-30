@@ -18,6 +18,21 @@ Singleton {
     readonly property bool busy: mode === "starting" || mode === "loading"
     readonly property bool speaking: mode === "speaking"
 
+    // One dot for every captain's indicator (JC 11-30: Steel's "should follow the same dot-logic as" Flint's): red =
+    // live and ready, amber blinking = starting up or waiting on the answer, red ripple = speaking, green = the
+    // hey-flint standby, none = off. Only the captain the session is for shows it: Steel while JC's words go to
+    // Steel or Steel speaks (Steel.qml), else Flint.
+    readonly property string owner: Steel.talking || Steel.speaking ? "steel" : "flint"
+    function dot(who) {
+        return root.owner !== who ? "transparent" : root.busy ? Theme.yellow : root.on ? Theme.red : root.asleep ? Theme.green : "transparent";
+    }
+    function blink(who) {
+        return root.owner === who && root.busy;
+    }
+    function ripple(who) {
+        return root.owner === who && root.speaking;
+    }
+
     readonly property string script: Quickshell.env("HOME") + "/Projects/poormans-captain/voice/voice.sh"
 
     // Turn it on or off (the bridge popup's Voice switch, a right-click on the wheel). Mod+Shift+Space runs

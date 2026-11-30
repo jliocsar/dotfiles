@@ -136,14 +136,11 @@ PanelWindow {
             iconSize: 15
             iconColor: Flint.reachable ? Theme.cyan : Theme.dim
             tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off"
-            // The captain's voice mode (Mod+Shift+Space): red = live and ready, amber blinking = starting up or
-            // waiting on the answer, red ripple = speaking. No dot = off.
-            // A Steel voice session (JC's words go to Steel, or Steel speaking) shows on the anvil only: JC read the
-            // wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
-            readonly property bool steelVoice: Steel.talking || Steel.speaking
-            dot: steelVoice ? "transparent" : VoiceMode.busy ? Theme.yellow : VoiceMode.on ? Theme.red : VoiceMode.asleep ? Theme.green : "transparent"
-            dotBlink: VoiceMode.busy && !steelVoice
-            dotRipple: VoiceMode.speaking && !steelVoice
+            // The captain's voice mode (Mod+Shift+Space), VoiceMode.dot's rules. A Steel session shows on the anvil
+            // only: JC read the wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
+            dot: VoiceMode.dot("flint")
+            dotBlink: VoiceMode.blink("flint")
+            dotRipple: VoiceMode.ripple("flint")
             active: bridgePopup.visible
             onClicked: bridgePopup.visible = !bridgePopup.visible
             onRightClicked: VoiceMode.toggle()
@@ -165,11 +162,11 @@ PanelWindow {
             iconColor: Steel.speaking || Steel.talking ? Theme.barFg : !Steel.up ? Theme.dim : steel
             tooltip: Steel.tooltip
             active: steelPopup.visible
-            // Talking to Steel wins over the open-for-you dot: lit icon, a steel dot that blinks while voice starts
-            // or waits on Steel's answer, holds while it listens and ripples while Steel speaks.
-            dot: Steel.speaking || Steel.talking ? steel : Steel.open > 0 ? Theme.orange : "transparent"
-            dotBlink: Steel.busy
-            dotRipple: Steel.speaking
+            // A Steel voice session: the wheel's dot, same rules (VoiceMode.dot), and a lit icon. Otherwise orange =
+            // something open for JC.
+            dot: VoiceMode.owner === "steel" ? VoiceMode.dot("steel") : Steel.open > 0 ? Theme.orange : "transparent"
+            dotBlink: VoiceMode.blink("steel")
+            dotRipple: VoiceMode.ripple("steel")
             // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
             onClicked: steelPopup.visible = !steelPopup.visible
             onRightClicked: Steel.talk()

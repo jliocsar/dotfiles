@@ -26,9 +26,7 @@ Singleton {
     // JC's words go to Steel right now (the anvil's right-click wrote tmp/voice/to): voice starting or listening.
     // voiced takes ~3s to come up, so the anvil lights at once and its dot blinks until it listens (shipwright 11-30).
     // voiced removes an expired 'steel <epoch>' only when JC speaks next, so past the epoch his words are Flint's.
-    readonly property bool talking: voiceTo === "steel" && (voiceUntil === 0 || voiceUntil > clock) && voiceState !== "off" && voiceState !== ""
-    // Blink like VoiceMode.busy: starting up, or waiting on Steel's answer.
-    readonly property bool busy: talking && (voiceState === "starting" || voiceState === "loading")
+    readonly property bool talking: voiceTo === "steel" && (voiceUntil === 0 || voiceUntil > clock) && voiceState !== "off" && voiceState !== "" && voiceState !== "asleep"
     readonly property string lastWake: beatEpoch > 0 ? Qt.formatTime(new Date(beatEpoch * 1000), "HH:mm") : "never"
     readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake + " · right-click: talk to Steel"
 
