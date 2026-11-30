@@ -95,6 +95,15 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
+  # The .deb's `systemctl --user enable hokum.service` left a wants link to
+  # /usr/lib's unit, right where home-manager enables its own. Drop only that one.
+  home.activation.dropDebHokumLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    p="$HOME/.config/systemd/user/graphical-session.target.wants/hokum.service"
+    if [[ -L "$p" && "$(readlink "$p")" == /usr/lib/systemd/user/hokum.service ]]; then
+      run rm $VERBOSE_ARG "$p"
+    fi
+  '';
+
   # was dev:hokum's `systemctl --user enable hokum.service`
   systemd.user.services.hokum = {
     Unit = {
