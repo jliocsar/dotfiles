@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# rex-theme-hook: the theme you pick in the Rex iOS app becomes the laptop's theme.
+#
+# ~/.config/rex/theme-hook.lua (rex-theme-hook.service) runs this each time a
+# Rex pane changes owner, with one JSON on stdin: the new owner's client info
+# and the pane's 16 ANSI colours (that header documents the payload). When the
+# owner is the iOS app, the colours are the iOS theme's, so this finds that
+# theme in ~/.config/rex/ios-themes.toml and runs `theme <mode>` for the local
+# theme it maps to. Anything else (wyrm, Rex for Mac, no match) does nothing.
+#
+# Every payload is logged to ~/.local/state/rex-theme-hook/payloads.jsonl, so a
+# new iOS theme's colours can be copied from there into ios-themes.toml.
+# What it decided goes to decisions.log next to it.
+import json
+import os
+import subprocess
+import sys
+import time
+import tomllib
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "rex-theme-hook")
+THEMES = os.path.join(HOME, ".config/rex/ios-themes.toml")
+THEME_STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "theme")
+KEEP = 300  # payload lines kept
+# Average distance per colour (0-441) under which two palettes count as the same
+# theme: the app's own rounding stays far below it, two real themes far above.
+MATCH = 12.0
+
+
+def log(msg):
+    with open(os.path.join(STATE, "decisions.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {msg}\n")
+
+
+def keep_payload(payload):
+    path = os.path.join(STATE, "payloads.jsonl")
+    lines = []
+    if os.path.exists(path):
+        with open(path) as f:
+            lines = f.readlines()[-(KEEP - 1):]
+    lines.append(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **payload}) + "\n")
+    with open(path + ".tmp", "w") as f:
+        f.writelines(lines)
+    os.replace(path + ".tmp", path)
+
+
+def rgb(hexcolour):
+    h = hexcolour.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def distance(a, b):
+    total = 0.0
+    for x, y in zip(a, b):
+        total += sum((p - q) ** 2 for p, q in zip(rgb(x), rgb(y))) ** 0.5
+    return total / len(a)
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def theme_family():
+    """The family `theme` applies: its own theme_family= line (it has no flag for it)."""
+    script = os.path.realpath(os.path.join(HOME, ".local/bin/theme"))
+    for line in read(script).splitlines():
+        if line.startswith("theme_family="):
+            return line.split("=", 1)[1].strip()
+    return ""
+
+
+def main():
+    os.makedirs(STATE, exist_ok=True)
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        return
+    keep_payload(payload)
+
+    client = payload.get("client") or {}
+    palette = payload.get("palette") or []
+    if client.get("platform") != "ios" or payload.get("reason") not in ("create", "take", "request", "restore"):
+        return
+    if len(palette) != 16:
+        return
+
+    try:
+        with open(THEMES, "rb") as f:
+            themes = tomllib.load(f).get("theme", [])
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        log(f"no ios-themes.toml ({e.__class__.__name__}); nothing to do")
+        return
+
+    scored = [(distance(palette, t["palette"]), t) for t in themes if len(t.get("palette", [])) == 16]
+    if not scored:
+        return
+    best_d, best = min(scored, key=lambda s: s[0])
+    if best_d > MATCH:
+        log(f"no iOS theme matches block {payload.get('block_id')} (closest {best['name']}, {best_d:.1f})")
+        return
+
+    family, mode = best["family"], best["mode"]
+    if family != theme_family():
+        log(f"{best['name']} means {family}-{mode}, but `theme` is set to {theme_family()}: "
+            f"edit theme_family in ~/.local/bin/theme for that family; nothing applied")
+        return
+    if read(os.path.join(THEME_STATE, "mode")) == mode and read(os.path.join(THEME_STATE, "family")) == family:
+        log(f"{best['name']}: already {family}-{mode}")
+        return
+
+    log(f"{best['name']} -> theme {mode} ({family})")
+    r = subprocess.run([os.path.join(HOME, ".local/bin/theme"), mode], capture_output=True, text=True, timeout=25)
+    if r.returncode != 0:
+        log(f"theme {mode} exited {r.returncode}: {r.stderr.strip()[:300]}")
+
+
+if __name__ == "__main__":
+    main()

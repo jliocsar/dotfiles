@@ -62,6 +62,12 @@
 .local/share/applications/hex-dictate.desktop
 .config/hex-dictate/
 
+# Rex: the theme hook (a pane's new owner's colours -> `theme`)
+.config/rex/theme-hook.lua
+.config/rex/ios-themes.toml
+.config/systemd/user/rex-theme-hook.service
+.local/bin/rex-theme-hook
+
 # Vicinae (zenbones themes; settings.json stays untracked, vicinae rewrites it)
 .local/share/vicinae/themes/
 
