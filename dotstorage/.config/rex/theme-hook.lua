@@ -20,7 +20,8 @@
 --     "session_id": "session:...", "block_id": "block:...",
 --     "owner": "client:...", "previous": "client:...", "reason": "take",
 --     "client": { "kind": "app", "platform": "ios", "name": "Rex", "label": "phone" },
---     "palette": ["#1d1f21", "#cc6666", ..., "#ffffff"]
+--     "palette": ["#1d1f21", "#cc6666", ..., "#ffffff"],
+--     "foreground": null, "background": null, "cursor": null
 --   }
 --   owner, previous: client IDs. Each is left out when there's none (owner
 --     is gone for reason lost, disconnect or disown).
@@ -28,8 +29,10 @@
 --   client: the new owner's info from client.list. Left out with no owner;
 --     fields the client didn't report are left out too.
 --   palette: ANSI colours 0-15 the pane has now, as #rrggbb.
---   There's no foreground, background or cursor: Rex has no call that reads
---     them (terminal.format's palette is the 256 colours only).
+--   foreground, background, cursor: always null. Rex has no call that reads
+--     them: terminal.format's palette is the 256 colours only, and nothing
+--     else in the API returns a client's theme. They exist only in a pane's
+--     data stream, which would need a second attached client to read.
 
 local TERMINAL = "com.superlogical.terminal"
 -- A client may send set_theme just after it takes a pane, so read the
@@ -94,6 +97,8 @@ local function run(session_id, ev)
     client = client_info(ev.owner),
     palette = colours,
   })
+  -- rex.json.encode drops nil keys, so write these nulls by hand.
+  payload = '{"foreground":null,"background":null,"cursor":null,' .. payload:sub(2)
   local r, err = rex.exec({ cmd }, { stdin = payload, timeout = 30, stdout = false })
   if not r then
     rex.log("warn", "theme hook: " .. cmd .. ": " .. tostring(err))
