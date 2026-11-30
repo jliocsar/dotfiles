@@ -35,9 +35,9 @@ Singleton {
     // Right-click on the anvil (JC 11-30: "right-clicking starts Steel, no 'hey steel' yet"): voice on, talking to
     // Steel. Already on for Flint: only switches who JC talks to, with a chime. Follow-ups in ~45s stay with Steel,
     // then Flint.
-    // A right-click while JC's words go to Steel (starting up included) or Steel speaks ends it, like the wheel's right-click: the
-    // same `voice.sh off`, which cancels a start-up too (JC 11-30: "it's not ending the voice thing when I right click
-    // on it again"). voice.sh takes one on/off at a time (flock), so no debounce here any more.
+    // A right-click while JC's words go to Steel (starting up included) or Steel speaks ends it, like the wheel's
+    // right-click: the same `voice.sh off`, which cancels a start-up too (JC 11-30: "it's not ending the voice thing
+    // when I right click on it again"). voice.sh takes one on/off at a time (flock), so no debounce here any more.
     function talk() {
         const voice = root.home + "/Projects/poormans-captain/voice/voice.sh";
         Quickshell.execDetached(root.talking || root.speaking ? [voice, "off"] : [voice, "on", "--to", "steel"]);

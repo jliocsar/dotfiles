@@ -155,7 +155,7 @@ PanelWindow {
         }
 
         // Steel, JC's work captain (JC picked the anvil, 11-30). Dim = its waiter is down, orange dot = something
-        // open for JC, bright with a ripple = Steel speaking. Click: Steel's inbox thread. No keybind on purpose.
+        // open for JC, bright = JC's words go to Steel. Left-click: a popup; right-click: voice with Steel on/off. No keybind.
         Indicator {
             id: steelIndicator
             // Steel blue-grey, pinned like the brand colours so it reads as Steel in every theme family.
