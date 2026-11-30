@@ -38,5 +38,14 @@
     };
   };
 
+  # The NixOS twin of the home's dotfiles.autoUpdate timer: every morning,
+  # switch to what's on main (the daily lock bump included).
+  system.autoUpgrade = {
+    enable = true;
+    flake = "github:jliocsar/dotfiles#laptop";
+    dates = "10:00";
+    randomizedDelaySec = "15min";
+  };
+
   system.stateVersion = "26.05";
 }

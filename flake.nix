@@ -68,6 +68,7 @@
         agents = homeModule ./nix/home/agents.nix;
         links = homeModule ./nix/home/links.nix;
         desktop = homeModule ./nix/home/desktop.nix;
+        update = homeModule ./nix/home/update.nix;
         # Everything the laptop runs.
         default = {
           imports = with self.homeModules; [
@@ -78,6 +79,7 @@
             agents
             links
             desktop
+            update
           ];
         };
       };
@@ -85,7 +87,11 @@
       nixosModules.system = ./nix/nixos/system.nix;
 
       # The laptop today: elementary OS + standalone home-manager.
-      homeConfigurations."jliocsar@laptop" = mkHome { username = "jliocsar"; };
+      homeConfigurations."jliocsar@laptop" = mkHome {
+        username = "jliocsar";
+        # Pulls what's pushed to main once a day (the lock bump lands at 06:17 UTC).
+        modules = [ { dotfiles.autoUpdate.enable = true; } ];
+      };
       # A throwaway user for the full-home test (lab VM, or a test user on the laptop).
       homeConfigurations.nixtest = mkHome { username = "nixtest"; };
 
