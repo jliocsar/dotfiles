@@ -33,16 +33,14 @@ Singleton {
     readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake + " · right-click: talk to Steel"
 
     // Right-click on the anvil (JC 11-30: "right-clicking starts Steel, no 'hey steel' yet"): voice on, talking to
-    // Steel. Already on: only switches who JC talks to, with a chime. Follow-ups in ~45s stay with Steel, then Flint.
-    // voiced takes a second or two to come up and the anvil shows nothing meanwhile, so a second right-click in that
-    // gap started a second voiced (11-30 14:12): voice off then killed only one, and the orphan sent JC's words to
-    // Flint. Clicks within 5s of the last one are dropped.
-    property real lastTalk: 0
+    // Steel. Already on for Flint: only switches who JC talks to, with a chime. Follow-ups in ~45s stay with Steel,
+    // then Flint.
+    // A right-click while JC's words go to Steel (starting up included) or Steel speaks ends it, like the wheel's right-click: the
+    // same `voice.sh off`, which cancels a start-up too (JC 11-30: "it's not ending the voice thing when I right click
+    // on it again"). voice.sh takes one on/off at a time (flock), so no debounce here any more.
     function talk() {
-        if (Date.now() - root.lastTalk < 5000)
-            return;
-        root.lastTalk = Date.now();
-        Quickshell.execDetached([root.home + "/Projects/poormans-captain/voice/voice.sh", "on", "--to", "steel"]);
+        const voice = root.home + "/Projects/poormans-captain/voice/voice.sh";
+        Quickshell.execDetached(root.talking || root.speaking ? [voice, "off"] : [voice, "on", "--to", "steel"]);
     }
 
     // Steel's inbox thread is the one named "steel" (its CLAUDE.md). Its id isn't fixed until Steel posts there, so
