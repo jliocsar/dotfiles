@@ -1,0 +1,26 @@
+# Keeps ~/.config/rex/theme-hook.lua running: it runs $REX_THEME_HOOK each
+# time a Rex pane changes owner, with the pane's colours on stdin. The script's
+# header says what the command gets.
+#
+# Point it at your command by changing the one Environment= line below, or by
+# writing an executable at that path. Nothing there = the hook does nothing.
+#
+#   systemctl --user enable --now rex-theme-hook.service
+#   journalctl --user -u rex-theme-hook
+
+[Unit]
+Description=Rex theme hook (runs a command when a pane changes owner)
+After=rex.socket rex.service
+
+[Service]
+Environment=REX_THEME_HOOK=%h/.local/bin/rex-theme-hook
+# An imported REX_SESSION or REX_BLOCK would narrow --all to one session.
+UnsetEnvironment=REX_SESSION REX_BLOCK REX_CLIENT
+# --autostart=false: never start a short-lived server of its own; rex.socket
+# starts the real one.
+ExecStart=/usr/bin/rex --autostart=false do --all %h/.config/rex/theme-hook.lua
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target
