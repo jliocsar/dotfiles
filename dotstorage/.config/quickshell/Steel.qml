@@ -25,7 +25,14 @@ Singleton {
 
     // Right-click on the anvil (JC 11-30: "right-clicking starts Steel, no 'hey steel' yet"): voice on, talking to
     // Steel. Already on: only switches who JC talks to, with a chime. Follow-ups in ~45s stay with Steel, then Flint.
+    // voiced takes a second or two to come up and the anvil shows nothing meanwhile, so a second right-click in that
+    // gap started a second voiced (11-30 14:12): voice off then killed only one, and the orphan sent JC's words to
+    // Flint. Clicks within 5s of the last one are dropped.
+    property real lastTalk: 0
     function talk() {
+        if (Date.now() - root.lastTalk < 5000)
+            return;
+        root.lastTalk = Date.now();
         Quickshell.execDetached([root.home + "/Projects/poormans-captain/voice/voice.sh", "on", "--to", "steel"]);
     }
 
