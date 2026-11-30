@@ -40,6 +40,8 @@
 .config/hunk/zenbones-light.toml
 .config/hunk/delta-one-dark.toml
 .config/hunk/delta-one-light.toml
+.config/hunk/merino-dark.toml
+.config/hunk/merino-light.toml
 
 # Plannotator
 .plannotator/config.json

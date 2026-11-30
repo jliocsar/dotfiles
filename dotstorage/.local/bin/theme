@@ -27,10 +27,23 @@
 #        theme toggle     flip dark <-> light
 #        theme dark|light set explicitly
 #        theme apply      re-apply the current mode (after changing the family)
+#        theme --family F dark|light|apply|toggle
+#                         the TUI apps (Claude Code, pi, hunk) wear family F
+#                         instead of theme_family; everything else stays on
+#                         theme_family. Until the next call without it.
+#                         ~/.local/bin/rex-theme-hook uses it for merino, the
+#                         Rex iOS app's theme, while the phone is on a pane.
 set -euo pipefail
 
 theme_family=zenbones
 #theme_family=delta-one
+
+# The TUI apps' family: theme_family unless --family says otherwise.
+tui_family=$theme_family
+if [[ "${1:-}" == --family ]]; then
+    tui_family=${2:?usage: theme --family FAMILY dark|light|apply|toggle}
+    shift 2
+fi
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
 # Claude Code reads its UI theme from settings.json; both configs (personal +
@@ -147,9 +160,11 @@ apply_ghostty_theme() {
 # they do re-read the custom theme file it names. So settings point at
 # custom:<family> once, and <family>.json (generated, gitignored) gets this
 # mode's palette written into it in place, keeping the watcher on the file.
+# With --family, the palette is that family's, still written into
+# theme_family's file, so running sessions follow it too.
 apply_claude_theme() {
-    local family="$1" mode="$2"
-    local src="$claude_themes/$family-$mode.json" dst="$claude_themes/$family.json"
+    local family="$1" mode="$2" tui="${3:-$1}"
+    local src="$claude_themes/$tui-$mode.json" dst="$claude_themes/$family.json"
     [[ -f "$src" ]] || return 0
     cmp -s "$src" "$dst" || cat "$src" >"$dst"
 }
@@ -302,7 +317,9 @@ apply_mode() {
     fi
 
     # Family first, so a watcher woken by the mode change reads the new pair.
+    # tui-family: what the TUI apps wear (rex-theme-hook reads it).
     write_state family "$family"
+    write_state tui-family "$tui_family"
     write_state mode "$mode"
 
     local scheme=prefer-dark
@@ -322,7 +339,7 @@ apply_mode() {
     pids+=($!)
     apply_icons "$mode" &
     pids+=($!)
-    apply_claude_theme "$family" "$mode" &
+    apply_claude_theme "$family" "$mode" "$tui_family" &
     pids+=($!)
     # Only these: a bare `wait` would also wait on notify_ipad's curl.
     wait "${pids[@]}" || true
@@ -332,10 +349,10 @@ apply_mode() {
     # Not on screen: config read by apps at their next start.
     apply_gtk3_flag "$mode"
     apply_claude_settings "$family"
-    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$family-$mode.toml"
+    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$tui_family-$mode.toml"
     # pi reads its light/dark pair itself.
     if command -v jq >/dev/null 2>&1; then
-        set_json_string "$pi_settings" theme "$family-light/$family-dark"
+        set_json_string "$pi_settings" theme "$tui_family-light/$tui_family-dark"
     fi
 }
 
@@ -351,7 +368,7 @@ case "${1:-}" in
     apply) apply_mode "$(current_mode)" ;;
     toggle) [[ "$(current_mode)" == dark ]] && apply_mode light 1 || apply_mode dark 1 ;;
     *)
-        echo "Usage: theme [toggle|dark|light|apply]" >&2
+        echo "Usage: theme [--family FAMILY] [toggle|dark|light|apply]" >&2
         exit 1
         ;;
 esac
