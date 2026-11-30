@@ -151,6 +151,21 @@ PanelWindow {
             }
         }
 
+        // Steel, JC's work captain (JC picked the anvil, 11-30). Dim = its waiter is down, orange dot = something
+        // open for JC, bright with a ripple = Steel speaking. Click: Steel's inbox thread. No keybind on purpose.
+        Indicator {
+            id: steelIndicator
+            // Steel blue-grey, pinned like the brand colours so it reads as Steel in every theme family.
+            readonly property color steel: Theme.light ? "#4f6b85" : "#9fb4c8"
+            icon: "\u{f089b}" // md-anvil
+            iconSize: 15
+            iconColor: !Steel.up ? Theme.dim : Steel.speaking ? Theme.barFg : steel
+            tooltip: Steel.tooltip
+            dot: Steel.open > 0 ? Theme.orange : Steel.speaking ? steel : "transparent"
+            dotRipple: Steel.speaking
+            onClicked: Steel.openThread()
+        }
+
         // Only while the Jagex Launcher is open; click parks it / brings it back.
         Indicator {
             visible: Osrs.launcherId !== -1

@@ -1,0 +1,86 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Steel, JC's work captain (rex session steel, ~/Projects/poormans-captain-work). Read from its files, no daemon:
+// up = its waiter beat in the last 40 min, open = lines in posted-open-steel.txt, speaking = the captain voice
+// says it's Steel talking. JC picked the anvil, 11-30; Steel gets no keybind (Flint keeps Mod+Shift+Space).
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string work: home + "/Projects/poormans-captain-work"
+
+    property real beatEpoch: 0
+    property real now: Date.now() / 1000
+    property int open: 0
+    property string voiceState: "off"
+    property string voiceSpeaker: ""
+
+    readonly property bool up: beatEpoch > 0 && now - beatEpoch < 40 * 60
+    readonly property bool speaking: voiceState === "speaking" && voiceSpeaker === "steel"
+    readonly property string lastWake: beatEpoch > 0 ? Qt.formatTime(new Date(beatEpoch * 1000), "HH:mm") : "never"
+    readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake
+
+    // Steel's inbox thread is the one named "steel" (its CLAUDE.md). Its id isn't fixed until Steel posts there, so
+    // look it up at click time; no thread yet opens the Inbox itself. The Inbox's port can change: inbox.json has it.
+    function openThread() {
+        Quickshell.execDetached(["sh", "-c", `
+            dir="$HOME/.plannotator/inbox"
+            url=$(jq -r '.url // empty' "$dir/inbox.json" 2>/dev/null)
+            [ -n "$url" ] || url=http://localhost:38407/
+            id=$(cat "$dir"/projects/*/messages.jsonl 2>/dev/null \\
+                | jq -r 'select(.kind == "message" and .record.thread_name == "steel") | .record.thread_id' 2>/dev/null | tail -1)
+            exec xdg-open "$url\${id:+#thread=$id}"
+        `]);
+    }
+
+    Process {
+        id: beat
+        command: ["stat", "-c", "%Y", root.work + "/tmp/heartbeat/beat"]
+        stdout: StdioCollector { onStreamFinished: root.beatEpoch = Number(text.trim()) || 0 }
+        onExited: code => { if (code !== 0) root.beatEpoch = 0; }
+    }
+    FileView {
+        id: openFile
+        path: root.work + "/tmp/next/posted-open-steel.txt"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.open = text().split("\n").filter(l => l.trim().length > 0).length
+        onLoadFailed: root.open = 0
+    }
+    FileView {
+        id: stateFile
+        path: root.home + "/Projects/poormans-captain/tmp/voice/state"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.voiceState = text().trim()
+        onLoadFailed: root.voiceState = "off"
+    }
+    FileView {
+        id: speakerFile
+        path: root.home + "/Projects/poormans-captain/tmp/voice/speaker"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.voiceSpeaker = text().trim()
+        onLoadFailed: root.voiceSpeaker = ""
+    }
+    // The beat's age needs a clock; a watch can miss a file appearing. Both are cheap.
+    Timer {
+        interval: 30000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            root.now = Date.now() / 1000;
+            beat.running = true;
+            openFile.reload();
+            stateFile.reload();
+            speakerFile.reload();
+        }
+    }
+}
