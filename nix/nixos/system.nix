@@ -26,6 +26,7 @@
       "flakes"
     ];
     trusted-users = [ "@wheel" ];
-  };
+  }
+  // import ../caches.nix;
   nixpkgs.config.allowUnfree = true;
 }

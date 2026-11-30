@@ -73,6 +73,10 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
+  # A fresh home (a new machine, NixOS) has no inbox dir yet, and the unit's
+  # WorkingDirectory must exist before it starts.
+  systemd.user.tmpfiles.rules = [ "d %h/.plannotator/inbox 0700 - - -" ];
+
   systemd.user.services.plannotator-inbox = {
     Unit.Description = "Plannotator Inbox";
     Service = {

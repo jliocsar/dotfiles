@@ -54,6 +54,11 @@
               targets.genericLinux.enable = true;
               # nixos-unstable runs a release ahead of home-manager master; expected.
               home.enableNixpkgsReleaseCheck = false;
+              # ~/.config/nix/nix.conf: the daily timer (and any plain nix
+              # command) uses numtide's cache without --accept-flake-config.
+              # Works because the user is in the daemon's trusted-users.
+              nix.package = pkgs.nix;
+              nix.settings = import ./nix/caches.nix;
             }
           ]
           ++ modules;
