@@ -18,13 +18,17 @@ Singleton {
     property string voiceState: "off"
     property string voiceSpeaker: ""
     property string voiceTo: ""
+    property real voiceUntil: 0 // tmp/voice/to's 2nd word: after Steel answers, follow-ups go to Steel until then
+    property real clock: Date.now() / 1000 // ticks every 1s while voice is on (the expiry needs it)
 
     readonly property bool up: beatEpoch > 0 && now - beatEpoch < 40 * 60
     readonly property bool speaking: voiceState === "speaking" && voiceSpeaker === "steel"
     // JC's words go to Steel right now (the anvil's right-click wrote tmp/voice/to): voice starting or listening.
     // voiced takes ~3s to come up, so the anvil lights at once and its dot blinks until it listens (shipwright 11-30).
-    readonly property bool talking: voiceTo === "steel" && voiceState !== "off" && voiceState !== ""
-    readonly property bool starting: talking && voiceState === "starting"
+    // voiced removes an expired 'steel <epoch>' only when JC speaks next, so past the epoch his words are Flint's.
+    readonly property bool talking: voiceTo === "steel" && (voiceUntil === 0 || voiceUntil > clock) && voiceState !== "off" && voiceState !== ""
+    // Blink like VoiceMode.busy: starting up, or waiting on Steel's answer.
+    readonly property bool busy: talking && (voiceState === "starting" || voiceState === "loading")
     readonly property string lastWake: beatEpoch > 0 ? Qt.formatTime(new Date(beatEpoch * 1000), "HH:mm") : "never"
     readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake + " · right-click: talk to Steel"
 
@@ -92,8 +96,15 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.voiceTo = text().trim().split(/\s+/)[0] || ""
-        onLoadFailed: root.voiceTo = ""
+        onLoaded: {
+            const w = text().trim().split(/\s+/);
+            root.voiceTo = w[0] || "";
+            root.voiceUntil = Number(w[1]) || 0;
+        }
+        onLoadFailed: {
+            root.voiceTo = "";
+            root.voiceUntil = 0;
+        }
     }
     FileView {
         id: speakerFile
@@ -109,7 +120,10 @@ Singleton {
         interval: 1000
         running: root.voiceState !== "off" && root.voiceState !== ""
         repeat: true
-        onTriggered: toFile.reload()
+        onTriggered: {
+            root.clock = Date.now() / 1000;
+            toFile.reload();
+        }
     }
     // The beat's age needs a clock; a watch can miss a file appearing. Both are cheap.
     Timer {
