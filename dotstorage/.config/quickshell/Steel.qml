@@ -17,9 +17,14 @@ Singleton {
     property int open: 0
     property string voiceState: "off"
     property string voiceSpeaker: ""
+    property string voiceTo: ""
 
     readonly property bool up: beatEpoch > 0 && now - beatEpoch < 40 * 60
     readonly property bool speaking: voiceState === "speaking" && voiceSpeaker === "steel"
+    // JC's words go to Steel right now (the anvil's right-click wrote tmp/voice/to): voice starting or listening.
+    // voiced takes ~3s to come up, so the anvil lights at once and its dot blinks until it listens (shipwright 11-30).
+    readonly property bool talking: voiceTo === "steel" && voiceState !== "off" && voiceState !== ""
+    readonly property bool starting: talking && voiceState === "starting"
     readonly property string lastWake: beatEpoch > 0 ? Qt.formatTime(new Date(beatEpoch * 1000), "HH:mm") : "never"
     readonly property string tooltip: "Steel · " + root.open + " open for you · last wake " + root.lastWake + " · right-click: talk to Steel"
 
@@ -70,8 +75,25 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.voiceState = text().trim()
-        onLoadFailed: root.voiceState = "off"
+        // tmp/voice/to comes and goes (a watch can't see a missing file appear), and every change to it goes with a
+        // change of state, so read it again with each state.
+        onLoaded: {
+            root.voiceState = text().trim();
+            toFile.reload();
+        }
+        onLoadFailed: {
+            root.voiceState = "off";
+            toFile.reload();
+        }
+    }
+    FileView {
+        id: toFile
+        path: root.home + "/Projects/poormans-captain/tmp/voice/to"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.voiceTo = text().trim().split(/\s+/)[0] || ""
+        onLoadFailed: root.voiceTo = ""
     }
     FileView {
         id: speakerFile
@@ -81,6 +103,13 @@ Singleton {
         onFileChanged: reload()
         onLoaded: root.voiceSpeaker = text().trim()
         onLoadFailed: root.voiceSpeaker = ""
+    }
+    // Voice already on: a right-click only writes tmp/voice/to (no state change), so poll it while voice is on.
+    Timer {
+        interval: 1000
+        running: root.voiceState !== "off" && root.voiceState !== ""
+        repeat: true
+        onTriggered: toFile.reload()
     }
     // The beat's age needs a clock; a watch can miss a file appearing. Both are cheap.
     Timer {
@@ -94,6 +123,7 @@ Singleton {
             openFile.reload();
             stateFile.reload();
             speakerFile.reload();
+            toFile.reload();
         }
     }
 }

@@ -159,10 +159,13 @@ PanelWindow {
             readonly property color steel: Theme.light ? "#4f6b85" : "#9fb4c8"
             icon: "\u{f089b}" // md-anvil
             iconSize: 15
-            iconColor: !Steel.up ? Theme.dim : Steel.speaking ? Theme.barFg : steel
+            iconColor: Steel.speaking || Steel.talking ? Theme.barFg : !Steel.up ? Theme.dim : steel
             tooltip: Steel.tooltip
             active: steelPopup.visible
-            dot: Steel.open > 0 ? Theme.orange : Steel.speaking ? steel : "transparent"
+            // Talking to Steel wins over the open-for-you dot: lit icon, a steel dot that blinks while voice starts,
+            // holds while it listens and ripples while Steel speaks.
+            dot: Steel.speaking || Steel.talking ? steel : Steel.open > 0 ? Theme.orange : "transparent"
+            dotBlink: Steel.starting
             dotRipple: Steel.speaking
             // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
             onClicked: steelPopup.visible = !steelPopup.visible
