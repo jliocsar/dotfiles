@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-#MISE description="Install Ente Auth desktop"
+#MISE description="Install or update Ente Auth desktop"
 #MISE dir="/tmp"
 set -euo pipefail
 
-if dpkg -s ente-auth &>/dev/null; then
-  echo "[dev] ente-auth already installed"
+# ente/ente is a monorepo: /releases/latest is whatever app shipped last, so
+# pick the newest auth-v* release that carries the .deb.
+release=$(curl -fsSL https://api.github.com/repos/ente-io/ente/releases \
+  | jq -ce 'first(.[] | select(.tag_name | startswith("auth-v")) | select(any(.assets[]; .name | endswith("-x86_64.deb"))))')
+latest=$(jq -r '.tag_name | ltrimstr("auth-v")' <<<"$release")
+ente_auth_url=$(jq -r 'first(.assets[] | select(.name | endswith("-x86_64.deb"))) | .browser_download_url' <<<"$release")
+# The .deb's package is "enteauth", not "ente-auth".
+installed=$(dpkg-query -W -f='${Version}' enteauth 2>/dev/null || true)
+if [[ "$installed" == "$latest" ]]; then
+  echo "[dev] ente-auth $latest already installed"
   exit 0
 fi
 
-echo "[dev] Installing ente-auth"
-# ente/ente is a monorepo: /releases/latest is whatever app shipped last, so
-# pick the newest auth-v* release that carries the .deb.
-ente_auth_url=$(curl -fsSL https://api.github.com/repos/ente-io/ente/releases \
-  | jq -re 'first(.[] | select(.tag_name | startswith("auth-v")) | .assets[] | select(.name | endswith("-x86_64.deb"))) | .browser_download_url')
+echo "[dev] Installing ente-auth $latest${installed:+ (was $installed)}"
+trap 'rm -f ./ente-auth.deb' EXIT
 wget -O ente-auth.deb "$ente_auth_url"
 sudo dpkg -i ./ente-auth.deb
-rm -f ./ente-auth.deb

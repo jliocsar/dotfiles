@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+#MISE description="Update everything after `update`: re-run the install-or-update tasks, one log, a summary"
+#USAGE flag "--builds" help="Also rebuild niri and quickshell (heavy source builds; they rebuild only when their pinned version changed)"
+set -uo pipefail
+
+# Run it yourself, in your own terminal, right after the `update` alias (apt upgrade + mise upgrade): it asks
+# for sudo once and keeps it warm. Agents can't sudo, so this isn't theirs to run.
+#
+#   mise run system:update             the app tasks below
+#   mise run system:update --builds    + niri and quickshell
+#
+# Every task here is safe to re-run: it checks the installed version against upstream and only installs when
+# they differ, or re-installs the same thing. A failing task doesn't stop the rest. Nothing here restarts
+# quickshell, voiced or rex.service. Log: ~/.cache/update-system/<timestamp>.log, summary at the end.
+#
+# Not here, `update`'s apt upgrade already covers them (apt repos): dev:claude-desktop, dev:rex, dev:sbx,
+# web:ladybird, dev:docker, dev:tailscale. Not updates: base:*, term:*, dev:claude-mcp, system:settings,
+# system:inotify, system:ssh-server, system:pantheon.
+#
+# Each task, and whether nix could take it over later (the nix plan: jliocsar/dotfiles#5):
+#   dev:hokum           .deb, version-checked       nix: no, anoma.ly's own .deb (could wrap it in a derivation)
+#   dev:hex             .deb, apt no-ops same ver   nix: no, anoma.ly's own .deb (same as hokum)
+#   dev:obsidian        .deb, version-checked       nix: yes, nixpkgs obsidian
+#   dev:zed             vendor installer, checked   nix: yes, nixpkgs zed-editor
+#   web:discord         .deb, version-checked       nix: yes, nixpkgs discord
+#   dev:ghostty         ppa .deb, version-checked   nix: yes, nixpkgs ghostty (needs nixGL / non-nixos-gpu-setup)
+#   dev:ente-auth       .deb, version-checked       nix: yes, nixpkgs ente-auth
+#   dev:tldraw-offline  .deb, always re-installs    nix: no, not in nixpkgs (a fetchurl .deb derivation would do)
+#   dev:bb              AppImage, always re-fetched nix: maybe, appimageTools.wrapType2 over the release
+#   dev:paper           patched AppImage, checked   nix: maybe, appimageTools + the same asar patch
+#   dev:amp             `amp update`                nix: yes, llm-agents.nix has amp
+#   system:fonts        missing fonts + fc-cache    nix: yes, home-manager fonts (SF Pro needs a fetchurl)
+#   system:niri         --builds, pinned tag        nix: yes, nixpkgs niri (needs non-nixos-gpu-setup)
+#   system:quickshell   --builds, pinned Qt         nix: yes, nixpkgs quickshell (brings its own Qt)
+
+tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-offline dev:bb dev:paper dev:amp system:fonts)
+builds=0
+[[ "${usage_builds:-}" == true ]] && builds=1
+for arg in "$@"; do [[ "$arg" == --builds ]] && builds=1; done
+((builds)) && tasks+=(system:niri system:quickshell)
+
+log_dir="$HOME/.cache/update-system"
+log="$log_dir/$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$log_dir"
+exec > >(tee -a "$log") 2>&1
+
+echo "[update-system] $(date '+%F %T'), log: $log"
+echo "[update-system] tasks: ${tasks[*]}"
+
+# sudo once, kept warm until this script ends.
+sudo -v || { echo "[update-system] no sudo, stopping"; exit 1; }
+(while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done) 2>/dev/null &
+
+# From ~: a same-named task in the current repo would shadow the global one.
+cd "$HOME"
+
+results=()
+failed=0
+for task in "${tasks[@]}"; do
+  echo
+  echo "[update-system] ===== $task"
+  start=$SECONDS
+  mise run "$task" </dev/null
+  rc=$?
+  if ((rc == 0)); then
+    results+=("ok    $task ($((SECONDS - start))s)")
+  else
+    results+=("FAIL  $task ($((SECONDS - start))s, exit $rc)")
+    failed=$((failed + 1))
+  fi
+done
+
+echo
+echo "[update-system] ===== summary, $(date '+%F %T')"
+printf '  %s\n' "${results[@]}"
+echo "[update-system] ${#tasks[@]} tasks, $failed failed. log: $log"
+((failed == 0))
