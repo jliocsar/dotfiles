@@ -7,13 +7,13 @@ set -euo pipefail
 # laptop's Ubuntu 24.04) with cargo-zigbuild, then the binary comes back and wyrm's own tools/install.sh --no-build
 # renames it over ~/.local/bin/wyrm: a running wyrm keeps its old inode, so nothing restarts.
 # The VM builds in its own detached worktree (~/workspace/wyrm-release), so the agents' checkout and branches stay
-# as they are; it shares their target dir, so a rebuild is warm.
+# as they are; it shares their target dir, so a rebuild is warm. The crew builds there too: ~/tmp/wyrm-build.lock
+# keeps it one build at a time, and the binary is copied out while the lock is held.
 # zig's linker doesn't search nix store paths: RUSTFLAGS points it at libxkbcommon's.
 # Needs ~/Projects/wyrm here (install.sh, desktop entry). WYRM_BUILD_HOST picks another VM.
 
 host=${WYRM_BUILD_HOST:-jc-agent-vm-personal.exe.xyz}
 repo="$HOME/Projects/wyrm"
-triple=x86_64-unknown-linux-gnu
 
 [[ -x "$repo/tools/install.sh" ]] || { echo "[dev] wyrm: no $repo/tools/install.sh" >&2; exit 1; }
 
@@ -28,14 +28,18 @@ git -C "$wt" checkout -q --detach origin/main
 cd "$wt"
 mise trust -q
 echo "[dev] wyrm: at $(git log -1 --format='%h %s')"
+mkdir -p ~/tmp
+exec 9>~/tmp/wyrm-build.lock
+flock 9
 RUSTFLAGS="-L native=$(pkg-config --variable=libdir xkbcommon)" CARGO_TARGET_DIR="$src/target" \
   nice -n 10 mise exec -- cargo zigbuild --release --locked -p wyrm --target x86_64-unknown-linux-gnu.2.39
+cp "$src/target/x86_64-unknown-linux-gnu/release/wyrm" ~/tmp/wyrm-release
 EOF
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out/release"
-scp -q "$host:workspace/jliocsar/wyrm/target/$triple/release/wyrm" "$out/release/wyrm"
+scp -q "$host:tmp/wyrm-release" "$out/release/wyrm"
 
 glibc=$(objdump -T "$out/release/wyrm" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
 if [[ "$(printf '%s\n' "$glibc" GLIBC_2.39 | sort -V | tail -1)" != GLIBC_2.39 ]]; then
