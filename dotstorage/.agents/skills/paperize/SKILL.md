@@ -32,6 +32,7 @@ Markdown in, a checked A4 pdf out. JC reads it on paper, so ink, margins and leg
 - one `#` title at the top, then `##` sections. `##` names go in the footer, so keep them short
 - images: relative paths and http(s) URLs both work (they're downloaded). raster images need ≥ 150 ppi at print size, so prefer svg
 - ```mermaid fences become vector diagrams drawn at the column width, with labels ≥ 8pt. add `accTitle: …` inside the fence to get a caption. if a diagram is too big to stay readable, the output warns you: split it
+- your own typst helpers: `--scope helpers.typ` makes every definition in that file callable from raw-typst blocks, e.g. `<!--raw-typst #week(3, ("Read ch. 2",))-->`
 - raw typst passes through html comments, e.g. `<!--raw-typst #pagebreak()-->` or `<!--raw-typst #outline(depth: 2)-->` for a table of contents. for a book: title, outline, then a pagebreak before each chapter
 - no emoji: the check flags any glyph that falls back to another font
 - keep code lines under ~90 characters; past that they shrink, then wrap

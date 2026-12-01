@@ -55,10 +55,15 @@
   block(breakable: not short, fitted)
 })
 
+// --scope helpers.typ (paperize.ts): every definition in that file can be called from
+// <!--raw-typst ...--> blocks (cmarker evaluates them inside its package, so they can't import it themselves)
+#let scope-file = sys.inputs.at("scope", default: none)
+#let helpers = if scope-file != none { import scope-file as module; dictionary(module) } else { (:) }
+
 #let body(..args) = cmarker.render(
   source,
   // markdown "---" breaks: headings already separate sections on paper
-  scope: (image: md-image, rule: () => v(2pt)),
+  scope: (image: md-image, rule: () => v(2pt)) + helpers,
   ..args,
 )
 

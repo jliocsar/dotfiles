@@ -6,6 +6,7 @@
 //   --look <name>          a file in looks/ (default: notes)
 //   --title <text>         pdf title (default: the first "# " heading)
 //   --previews             also write <out>.previews/p-N.png (70dpi) to look at
+//   --scope <helpers.typ>  typst definitions callable from <!--raw-typst ...--> blocks
 //
 // prints a check table and exits 1 if any check fails. never prints to paper: see printer.md.
 import { parseArgs } from "node:util";
@@ -23,11 +24,12 @@ const { values: opts, positionals } = parseArgs({
     look: { type: "string", default: "notes" },
     title: { type: "string" },
     previews: { type: "boolean", default: false },
+    scope: { type: "string" },
   },
 });
 const [input] = positionals;
 if (!input) {
-  console.error("usage: paperize.ts <doc.md> [-o out.pdf] [--look notes] [--title text] [--previews]");
+  console.error("usage: paperize.ts <doc.md> [-o out.pdf] [--look notes] [--title text] [--previews] [--scope helpers.typ]");
   process.exit(2);
 }
 const doc = resolve(input);
@@ -79,7 +81,7 @@ const diagrams = await $`nice -n 19 ${join(skill, "scripts/diagrams.ts")} ${join
 if (diagrams.exitCode !== 0) throw new Error("diagrams.ts failed:\n" + diagrams.stderr.toString());
 
 // 4. compile + check
-const result = await compileAndCheck({ typ, pdf, root: "/", inputs: [`source=${printable}`, `title=${title}`], sourceFile: printable, work });
+const result = await compileAndCheck({ typ, pdf, root: "/", inputs: [`source=${printable}`, `title=${title}`, ...(opts.scope ? [`scope=${resolve(opts.scope)}`] : [])], sourceFile: printable, work });
 
 if (opts.previews) {
   const dir = `${pdf}.previews`;
