@@ -52,6 +52,10 @@ Singleton {
     function muted(who) {
         return root.on && root.owner === who && root.mutedFor === who;
     }
+    // The middle-click on a captain's own bar icon (JC 11-30): mutes only while the live is that captain's.
+    function muteFor(who) {
+        if (root.on && root.owner === who) root.toggleMute();
+    }
     function toggleMute() {
         Quickshell.execDetached([root.script, "mute", "toggle"]);
         muteCheck.left = 8;

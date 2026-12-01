@@ -135,15 +135,19 @@ PanelWindow {
             icon: "󰠳" // md-ship_wheel
             iconSize: 15
             iconColor: Flint.reachable ? Theme.cyan : Theme.dim
-            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off"
+            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off · middle-click: mute"
             // The captain's voice mode (Mod+Shift+Space), VoiceMode.dot's rules. A Steel session shows on the anvil
             // only: JC read the wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
             dot: VoiceMode.dot("flint")
             dotBlink: VoiceMode.blink("flint")
             dotRipple: VoiceMode.ripple("flint")
+            // Mute (JC 11-30): middle-click on the captain's own icon while the live is theirs; muted = an amber mic-off
+            // mark right on the icon, nothing else on the bar. The popup's mute chip does the same.
+            badge: VoiceMode.muted("flint") ? "\u{f0371}" : "" // md-microphone_variant_off
             active: bridgePopup.visible
             onClicked: bridgePopup.visible = !bridgePopup.visible
             onRightClicked: VoiceMode.toggle()
+            onMiddleClicked: VoiceMode.muteFor("flint")
 
             FlintPopup {
                 id: bridgePopup
@@ -167,9 +171,12 @@ PanelWindow {
             dot: VoiceMode.dot("steel")
             dotBlink: VoiceMode.blink("steel")
             dotRipple: VoiceMode.ripple("steel")
+            badge: VoiceMode.muted("steel") ? "\u{f0371}" : "" // the wheel's mute mark (md-microphone_variant_off)
             // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
+            // Middle-click: mute/unmute JC for Steel while the live is Steel's.
             onClicked: steelPopup.visible = !steelPopup.visible
             onRightClicked: Steel.talk()
+            onMiddleClicked: VoiceMode.muteFor("steel")
 
             BarPopup {
                 id: steelPopup
