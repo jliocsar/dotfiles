@@ -67,6 +67,8 @@
 # Rex: the theme hook (a pane's new owner's colours -> `theme`)
 .config/rex/theme-hook.lua
 .config/rex/ios-themes.toml
+# Rex: its config (resume rules; rex reads it at start)
+.config/rex/init.lua
 .config/systemd/user/rex-theme-hook.service
 .local/bin/rex-theme-hook
 
