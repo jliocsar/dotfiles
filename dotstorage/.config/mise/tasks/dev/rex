@@ -4,8 +4,9 @@
 set -euo pipefail
 
 # Julio's Rex home: jc-rex-home in jliocsar/iac. It holds the host list that
-# every device (laptop, phone) follows.
-REX_HOME_URL="https://rex-home.tail5f88c0.ts.net"
+# every device (laptop, phone) follows. Its URL is a tailnet hostname, so it
+# stays out of this public repo: export REX_HOME_URL in ~/.zsh_secrets.
+REX_HOME_URL="${REX_HOME_URL:-}"
 
 # The script adds the apt repo; reruns upgrade through it.
 # No stable channel yet; it falls back to snapshot on its own.
@@ -35,6 +36,8 @@ systemctl --user daemon-reload
 echo "[dev] rex.service starts with --tailscale as $node (from its next start)"
 
 # Follow the home for hosts and shortcuts. A client setting: no restart.
-if [[ "$(rex home --json 2>/dev/null | jq -r '.home.endpoint // empty')" != "$REX_HOME_URL" ]]; then
+if [[ -z "$REX_HOME_URL" ]]; then
+  echo "[dev] REX_HOME_URL not set, skipping rex home (export it in ~/.zsh_secrets)"
+elif [[ "$(rex home --json 2>/dev/null | jq -r '.home.endpoint // empty')" != "$REX_HOME_URL" ]]; then
   rex home set "$REX_HOME_URL" --label rex-home
 fi

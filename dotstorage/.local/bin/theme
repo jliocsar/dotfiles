@@ -27,10 +27,29 @@
 #        theme toggle     flip dark <-> light
 #        theme dark|light set explicitly
 #        theme apply      re-apply the current mode (after changing the family)
+#        theme --family F dark|light|apply|toggle
+#                         the TUI apps (Claude Code, pi, hunk) wear family F
+#                         instead of theme_family; everything else stays on
+#                         theme_family. Until the next call without it.
+#                         (rex-theme-hook used it before 11-30 15:2x to put the
+#                         whole laptop in the phone's mode; kept for going back.)
+#        theme tui FAMILY dark|light
+#                         only the TUI apps (Claude Code, pi, hunk) wear
+#                         FAMILY-MODE; the laptop's mode, state and everything
+#                         else stay as they are. ~/.local/bin/rex-theme-hook runs
+#                         it while the Rex iOS app has a pane (merino).
+#        theme tui reset  the TUI apps back to the laptop's family and mode
 set -euo pipefail
 
 theme_family=zenbones
 #theme_family=delta-one
+
+# The TUI apps' family: theme_family unless --family says otherwise.
+tui_family=$theme_family
+if [[ "${1:-}" == --family ]]; then
+    tui_family=${2:?usage: theme --family FAMILY dark|light|apply|toggle}
+    shift 2
+fi
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
 # Claude Code reads its UI theme from settings.json; both configs (personal +
@@ -60,8 +79,9 @@ reveal_config="$HOME/.config/quickshell/reveal"
 # Polls for the frozen frames every ~35ms (10ms + the IPC call); ~1.5s of
 # tries covers quickshell's cold start, then it gives up.
 reveal_tries=40
-# bridge-ipad's state endpoint (localhost only, no token).
-ipad_state_url=http://127.0.0.1:42461/state
+# The captains' desks' state endpoints (localhost only, no token): Flint's
+# (bridge-ipad) and Steel's.
+desk_state_urls=(http://127.0.0.1:42461/state http://127.0.0.1:42462/state)
 
 # Atomic write so fs watchers (nvim, quickshell) see a single rename, not a truncate.
 write_state() {
@@ -147,9 +167,11 @@ apply_ghostty_theme() {
 # they do re-read the custom theme file it names. So settings point at
 # custom:<family> once, and <family>.json (generated, gitignored) gets this
 # mode's palette written into it in place, keeping the watcher on the file.
+# With --family, the palette is that family's, still written into
+# theme_family's file, so running sessions follow it too.
 apply_claude_theme() {
-    local family="$1" mode="$2"
-    local src="$claude_themes/$family-$mode.json" dst="$claude_themes/$family.json"
+    local family="$1" mode="$2" tui="${3:-$1}"
+    local src="$claude_themes/$tui-$mode.json" dst="$claude_themes/$family.json"
     [[ -f "$src" ]] || return 0
     cmp -s "$src" "$dst" || cat "$src" >"$dst"
 }
@@ -273,13 +295,17 @@ finish_reveal() {
     reveal_ipc reveal $origin >/dev/null || reveal_ipc cancel >/dev/null || true
 }
 
-# The bridge-ipad dashboard (poormans-captain) follows the laptop's mode. One
-# way: the iPad's own button doesn't touch the laptop. Backgrounded with a 1s
-# cap and silent, so a stopped server never slows or breaks the switch.
+# The captains' desks (poormans-captain: Flint's bridge-ipad, Steel's desk)
+# follow the laptop's mode. One way: a desk's own button doesn't touch the
+# laptop. Backgrounded with a 1s cap each and silent, so a stopped desk never
+# slows or breaks the switch. `theme tui` (the Rex iOS app) never gets here.
 notify_ipad() {
     command -v curl >/dev/null 2>&1 || return 0
-    (curl -s -m 1 -o /dev/null -X POST "$ipad_state_url?theme=$1" || true) \
-        >/dev/null 2>&1 </dev/null &
+    local url
+    for url in "${desk_state_urls[@]}"; do
+        (curl -s -m 1 -o /dev/null -X POST "$url?theme=$1" || true) \
+            >/dev/null 2>&1 </dev/null &
+    done
 }
 
 current_mode() {
@@ -302,7 +328,10 @@ apply_mode() {
     fi
 
     # Family first, so a watcher woken by the mode change reads the new pair.
+    # tui-family/tui-mode: what the TUI apps wear (rex-theme-hook reads them).
     write_state family "$family"
+    write_state tui-family "$tui_family"
+    write_state tui-mode "$mode"
     write_state mode "$mode"
 
     local scheme=prefer-dark
@@ -322,7 +351,7 @@ apply_mode() {
     pids+=($!)
     apply_icons "$mode" &
     pids+=($!)
-    apply_claude_theme "$family" "$mode" &
+    apply_claude_theme "$family" "$mode" "$tui_family" &
     pids+=($!)
     # Only these: a bare `wait` would also wait on notify_ipad's curl.
     wait "${pids[@]}" || true
@@ -332,15 +361,43 @@ apply_mode() {
     # Not on screen: config read by apps at their next start.
     apply_gtk3_flag "$mode"
     apply_claude_settings "$family"
-    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$family-$mode.toml"
+    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$tui_family-$mode.toml"
     # pi reads its light/dark pair itself.
     if command -v jq >/dev/null 2>&1; then
-        set_json_string "$pi_settings" theme "$family-light/$family-dark"
+        set_json_string "$pi_settings" theme "$tui_family-light/$tui_family-dark"
+    fi
+}
+
+# The TUI apps alone: Claude Code (live, through theme_family's custom file), hunk
+# (next start) and pi (a pinned pair: pi picks light/dark itself, and the pane's
+# terminal may be a phone in the other mode).
+apply_tui() {
+    local tui="$1" mode="$2"
+    write_state tui-family "$tui"
+    write_state tui-mode "$mode"
+    apply_claude_theme "$theme_family" "$mode" "$tui"
+    replace_palette "$HOME/.config/hunk/config.toml" "$HOME/.config/hunk/$tui-$mode.toml"
+    if command -v jq >/dev/null 2>&1; then
+        if [[ "$tui" == "$theme_family" ]]; then
+            set_json_string "$pi_settings" theme "$tui-light/$tui-dark"
+        else
+            set_json_string "$pi_settings" theme "$tui-$mode/$tui-$mode"
+        fi
     fi
 }
 
 case "${1:-}" in
     "") current_mode ;;
+    tui)
+        case "${2:-}" in
+            reset) apply_tui "$theme_family" "$(current_mode)" ;;
+            "") echo "usage: theme tui FAMILY dark|light | theme tui reset" >&2; exit 1 ;;
+            *)
+                [[ "${3:-}" =~ ^(dark|light)$ ]] || { echo "usage: theme tui FAMILY dark|light" >&2; exit 1; }
+                apply_tui "$2" "$3"
+                ;;
+        esac
+        ;;
     # Crossfade only when the mode actually changes; `apply` (niri startup,
     # family change) and a same-mode set flip without it.
     dark | light)
@@ -351,7 +408,7 @@ case "${1:-}" in
     apply) apply_mode "$(current_mode)" ;;
     toggle) [[ "$(current_mode)" == dark ]] && apply_mode light 1 || apply_mode dark 1 ;;
     *)
-        echo "Usage: theme [toggle|dark|light|apply]" >&2
+        echo "Usage: theme [--family FAMILY] [toggle|dark|light|apply] | theme tui FAMILY dark|light | theme tui reset" >&2
         exit 1
         ;;
 esac

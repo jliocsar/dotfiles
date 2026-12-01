@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# rex-theme-hook: the last client to take a Rex pane picks the TUI apps' colours.
+#
+# ~/.config/rex/theme-hook.lua (rex-theme-hook.service) runs this each time a
+# Rex pane changes owner, with one JSON on stdin: the new owner's client info
+# and the pane's 16 ANSI colours (that header documents the payload).
+#   - The Rex iOS app takes a pane: its colours name an iOS theme in
+#     ~/.config/rex/ios-themes.toml (Merino Light -> merino light), and only the
+#     TUI apps (Claude Code, pi, hunk) wear it: `theme tui merino light`. The
+#     laptop's own mode and look never change, even when the phone is light and
+#     the laptop dark (JC 11-30 15:2x: other Claude windows looking off is fine).
+#   - A laptop client (wyrm, Rex for Mac) takes a pane: `theme tui reset`, the
+#     TUI apps back to the laptop's family and mode.
+#   - The phone lets go of its last pane and nobody takes it: the same reset,
+#     after GRACE seconds (moving between panes is a release and a take).
+# The whole-laptop version (the laptop switching to the phone's mode too) is
+# 371b71b4's rex-theme-hook with `theme --family`, which theme still has.
+#
+# Every payload is logged to ~/.local/state/rex-theme-hook/payloads.jsonl, so a
+# new iOS theme's colours can be copied from there into ios-themes.toml.
+# What it decided goes to decisions.log next to it.
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+import tomllib
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "rex-theme-hook")
+THEMES = os.path.join(HOME, ".config/rex/ios-themes.toml")
+THEME_STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "theme")
+KEEP = 300  # payload lines kept
+# Average distance per colour (0-441) under which two palettes count as the same
+# theme: the app's own rounding stays far below it, two real themes far above.
+MATCH = 12.0
+
+
+def log(msg):
+    with open(os.path.join(STATE, "decisions.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {msg}\n")
+
+
+def keep_payload(payload):
+    path = os.path.join(STATE, "payloads.jsonl")
+    lines = []
+    if os.path.exists(path):
+        with open(path) as f:
+            lines = f.readlines()[-(KEEP - 1):]
+    lines.append(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **payload}) + "\n")
+    with open(path + ".tmp", "w") as f:
+        f.writelines(lines)
+    os.replace(path + ".tmp", path)
+
+
+def rgb(hexcolour):
+    h = hexcolour.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def distance(a, b):
+    total = 0.0
+    for x, y in zip(a, b):
+        total += sum((p - q) ** 2 for p, q in zip(rgb(x), rgb(y))) ** 0.5
+    return total / len(a)
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+ATTACHED = os.path.join(STATE, "attached.json")
+GRACE = 5  # seconds with no phone-owned pane before going back
+ATTACH = ("create", "take", "request", "restore")
+
+
+def theme(*args):
+    log("theme " + " ".join(args))
+    r = subprocess.run([os.path.join(HOME, ".local/bin/theme"), *args], capture_output=True, text=True, timeout=25)
+    if r.returncode != 0:
+        log(f"theme exited {r.returncode}: {r.stderr.strip()[:300]}")
+
+
+def state(name):
+    return read(os.path.join(THEME_STATE, name))
+
+
+def tui_now():
+    """(family, mode) the TUI apps wear; before `theme` wrote tui-*, the laptop's"""
+    return state("tui-family") or state("family"), state("tui-mode") or state("mode")
+
+
+def laptop():
+    return state("family"), state("mode")
+
+
+def wear(family, mode, why):
+    if tui_now() == (family, mode):
+        log(f"{why}: TUI apps already {family}-{mode}")
+        return
+    log(f"{why}: TUI apps -> {family}-{mode}")
+    theme("tui", family, mode)
+
+
+def reset(why):
+    if tui_now() == laptop():
+        return
+    log(f"{why}: TUI apps back to the laptop's {'-'.join(laptop())}")
+    theme("tui", "reset")
+
+
+def load_attached():
+    try:
+        with open(ATTACHED) as f:
+            a = json.load(f)
+    except (OSError, ValueError):
+        a = {}
+    return {"blocks": a.get("blocks", {})}
+
+
+def save_attached(a):
+    with open(ATTACHED + ".tmp", "w") as f:
+        json.dump(a, f, indent=1)
+    os.replace(ATTACHED + ".tmp", ATTACHED)
+
+
+def locked():
+    """one run at a time: owner changes come in bursts and each run reads then writes attached.json"""
+    f = open(os.path.join(STATE, "lock"), "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def match(palette):
+    try:
+        with open(THEMES, "rb") as f:
+            themes = tomllib.load(f).get("theme", [])
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        log(f"no ios-themes.toml ({e.__class__.__name__})")
+        return None
+    scored = [(distance(palette, t["palette"]), t) for t in themes if len(t.get("palette", [])) == 16]
+    if not scored:
+        return None
+    best_d, best = min(scored, key=lambda s: s[0])
+    if best_d > MATCH:
+        log(f"no iOS theme matches (closest {best['name']}, {best_d:.1f})")
+        return None
+    return best
+
+
+def settle():
+    """run detached GRACE seconds after the phone's last pane went: reset, unless the phone came back"""
+    time.sleep(GRACE)
+    lock = locked()
+    if not load_attached()["blocks"]:
+        reset("the phone let go of every pane")
+    lock.close()
+
+
+def main():
+    os.makedirs(STATE, exist_ok=True)
+    if sys.argv[1:] == ["--settle"]:
+        settle()
+        return
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        return
+    keep_payload(payload)
+    block = payload.get("block_id")
+    if not block:
+        return
+    client = payload.get("client") or {}
+    palette = payload.get("palette") or []
+    taken = payload.get("reason") in ATTACH and payload.get("owner")
+
+    lock = locked()
+    a = load_attached()
+    if client.get("platform") == "ios" and taken:
+        picked = match(palette) if len(palette) == 16 else None
+        a["blocks"][block] = picked["name"] if picked else ""
+        save_attached(a)
+        if picked:
+            wear(picked["family"], picked["mode"], f"the phone took {block} in {picked['name']}")
+        else:
+            reset(f"the phone took {block} in a theme ios-themes.toml doesn't know")
+        return
+
+    had = a["blocks"].pop(block, None) is not None
+    if had:
+        save_attached(a)
+    if taken and client.get("platform"):
+        # a laptop client focused a pane: the laptop's colours, whatever the phone still holds
+        reset(f"{client.get('name') or client.get('platform')} took {block}")
+        return
+    if not had or a["blocks"]:
+        return
+    log(f"the phone let go of {block} ({payload.get('reason')}): laptop colours in {GRACE}s unless it comes back")
+    lock.close()
+    subprocess.Popen([sys.executable, "-I", os.path.realpath(__file__), "--settle"], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

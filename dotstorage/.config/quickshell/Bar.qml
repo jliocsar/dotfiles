@@ -34,11 +34,11 @@ PanelWindow {
 
     PwObjectTracker { objects: [bar.sink, bar.source] }
 
-    // `qs ipc call bar toggle calendar|claude|docker|bridge|wifi|power` — keybind-friendly popup toggles.
+    // `qs ipc call bar toggle calendar|claude|docker|bridge|steel|wifi|power` — keybind-friendly popup toggles.
     IpcHandler {
         target: "bar"
         function toggle(name: string): void {
-            const popup = { calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, wifi: wifiPopup, power: powerPopup }[name];
+            const popup = { calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, steel: steelPopup, wifi: wifiPopup, power: powerPopup }[name];
             if (popup) popup.visible = !popup.visible;
         }
     }
@@ -135,19 +135,193 @@ PanelWindow {
             icon: "󰠳" // md-ship_wheel
             iconSize: 15
             iconColor: Flint.reachable ? Theme.cyan : Theme.dim
-            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off"
-            // The captain's voice mode (Mod+Shift+Space): red = live and ready, amber blinking = starting up or
-            // waiting on the answer, red ripple = speaking. No dot = off.
-            dot: VoiceMode.busy ? Theme.yellow : VoiceMode.on ? Theme.red : VoiceMode.asleep ? Theme.green : "transparent"
-            dotBlink: VoiceMode.busy
-            dotRipple: VoiceMode.speaking
+            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: voice on/off · middle-click: mute")
+            // The captain's voice mode (Mod+Shift+Space), VoiceMode.dot's rules. A Steel session shows on the anvil
+            // only: JC read the wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
+            dot: VoiceMode.dot("flint")
+            dotBlink: VoiceMode.blink("flint")
+            dotRipple: VoiceMode.ripple("flint")
+            // Mute (JC 11-30): middle-click on the captain's own icon while the live is theirs; muted = an amber mic-off
+            // mark right on the icon, nothing else on the bar. The popup's mute chip does the same.
+            badge: VoiceMode.muted("flint") ? "\u{f0371}" : "" // md-microphone_variant_off
             active: bridgePopup.visible
             onClicked: bridgePopup.visible = !bridgePopup.visible
-            onRightClicked: VoiceMode.toggle()
+            onRightClicked: VoiceMode.rightClick("flint")
+            onMiddleClicked: VoiceMode.muteFor("flint")
 
             FlintPopup {
                 id: bridgePopup
                 anchorItem: bridgeIndicator
+            }
+        }
+
+        // Steel, JC's work captain (JC picked the anvil, 11-30). Dim = its waiter is down, bright + the voice dot =
+        // JC's words go to Steel. Left-click: a popup; right-click: voice with Steel on/off. No keybind.
+        Indicator {
+            id: steelIndicator
+            // Steel blue-grey, pinned like the brand colours so it reads as Steel in every theme family.
+            readonly property color steel: Theme.light ? "#4f6b85" : "#9fb4c8"
+            icon: "\u{f089b}" // md-anvil
+            iconSize: 15
+            iconColor: Steel.speaking || VoiceMode.live("steel") ? Theme.barFg : !Steel.up ? Theme.dim : steel
+            tooltip: Steel.tooltip + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: talk to Steel · middle-click: mute")
+            active: steelPopup.visible
+            // A Steel voice session: the wheel's dot, same rules (VoiceMode.dot), and a lit icon. The dot means voice
+            // only (JC 11-30 dropped the orange open-for-you dot); the open count is in the tooltip and popup header.
+            dot: VoiceMode.dot("steel")
+            dotBlink: VoiceMode.blink("steel")
+            dotRipple: VoiceMode.ripple("steel")
+            badge: VoiceMode.muted("steel") ? "\u{f0371}" : "" // the wheel's mute mark (md-microphone_variant_off)
+            // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
+            // Middle-click: mute/unmute JC for Steel while Steel's live is on (VoiceMode.muteFor/rightClick).
+            onClicked: steelPopup.visible = !steelPopup.visible
+            onRightClicked: VoiceMode.rightClick("steel")
+            onMiddleClicked: VoiceMode.muteFor("steel")
+
+            BarPopup {
+                id: steelPopup
+                anchorItem: steelIndicator
+                contentWidth: 260
+                spacing: 2
+
+                PopupHeader {
+                    icon: "\u{f089b}" // md-anvil
+                    iconColor: steelIndicator.iconColor
+                    title: "Steel"
+                    detail: !Steel.up ? "down" : Steel.open > 0 ? Steel.open + " open for you" : "woke " + Steel.lastWake
+                }
+
+                // The Steel desk, its own app window (steel/app.sh, JC 11-30 "Ship it").
+                MenuRow {
+                    text: "\u{f03cc}  Open Steel" // md-open_in_new
+                    detail: "app window"
+                    onClicked: {
+                        Launch.cmd([Quickshell.env("HOME") + "/Projects/poormans-captain/steel/app.sh"], "steel", "");
+                        steelPopup.visible = false;
+                    }
+                }
+
+                MenuRow {
+                    text: "\u{f0687}  Steel's thread" // md-inbox
+                    detail: "inbox"
+                    onClicked: {
+                        Steel.openThread();
+                        steelPopup.visible = false;
+                    }
+                }
+
+                // Voice with Steel, the same two-sided switch as Flint's popup (JC 11-30: "it still needs a live
+                // button in its quick shell thingy just like you have"). Live = JC's words go to Steel; amber while it
+                // starts up or waits on Steel's answer, red when it listens.
+                Item {
+                    id: steelVoiceRow
+                    width: parent.width
+                    height: 38
+                    readonly property bool live: VoiceMode.live("steel")
+                    readonly property var options: [
+                        { value: false, label: "off", glyph: "\u{f036d}" }, // md-microphone_off
+                        { value: true, label: "live", glyph: "\u{f036c}" }   // md-microphone
+                    ]
+
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Voice"
+                        color: Theme.muted
+                    }
+
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: steelVoiceChoices.implicitWidth + 4
+                        height: 28
+                        radius: 7
+                        color: Theme.panelAlt
+
+                        Row {
+                            id: steelVoiceChoices
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: steelVoiceRow.options
+
+                                Rectangle {
+                                    id: steelVoiceChip
+                                    required property var modelData
+                                    readonly property bool isCurrent: modelData.value === steelVoiceRow.live
+                                    width: 74
+                                    height: 24
+                                    radius: 6
+                                    color: isCurrent ? Theme.selection : steelVoiceMouse.containsMouse ? Theme.hover : "transparent"
+                                    border.width: isCurrent ? 1 : 0
+                                    border.color: Theme.border
+                                    Behavior on color { ColorAnimation { duration: 80 } }
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Icon {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: steelVoiceChip.modelData.glyph
+                                            font.pixelSize: 12
+                                            color: !steelVoiceChip.isCurrent ? Theme.muted
+                                                 : !steelVoiceChip.modelData.value ? Theme.cyan
+                                                 : VoiceMode.busy ? Theme.yellow : Theme.red
+                                        }
+
+                                        Label {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: steelVoiceChip.modelData.label
+                                            font.pixelSize: Theme.fontSizeSmall + 1
+                                            color: steelVoiceChip.isCurrent ? Theme.fgStrong : steelVoiceMouse.containsMouse ? Theme.fg : Theme.muted
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: steelVoiceMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: steelVoiceChip.isCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                        onClicked: if (!steelVoiceChip.isCurrent) VoiceMode.talk("steel", steelVoiceChip.modelData.value)
+                                    }
+                                }
+                            }
+
+                            // Mute (JC 11-30: "a mute button ... to mute myself only for you so I can keep talking on my laptop"): only while
+                            // voice is live with steel. Lit = muted: the mic reaches no one, live stays on. voice.sh mute toggle.
+                            Rectangle {
+                                id: steelMuteChip
+                                readonly property bool isMuted: VoiceMode.muted("steel")
+                                visible: VoiceMode.live("steel")
+                                width: 30
+                                height: 24
+                                radius: 6
+                                color: isMuted ? Theme.selection : steelMuteMouse.containsMouse ? Theme.hover : "transparent"
+                                border.width: isMuted ? 1 : 0
+                                border.color: Theme.border
+                                Behavior on color { ColorAnimation { duration: 80 } }
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    text: "\u{f0371}" // md-microphone_variant_off
+                                    font.pixelSize: 13
+                                    color: steelMuteChip.isMuted ? Theme.yellow : steelMuteMouse.containsMouse ? Theme.fg : Theme.muted
+                                }
+
+                                MouseArea {
+                                    id: steelMuteMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: VoiceMode.muteFor("steel")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

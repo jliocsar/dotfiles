@@ -10,3 +10,11 @@ finding["match"] contains "localhost"
 
 [extend]
 useDefault = true
+
+# Tailnet MagicDNS names (host.tailXXXX.ts.net) name the tailnet and its
+# machines. Not a secret, but this repo is public, so keep them out.
+[[rules]]
+id = "tailnet-hostname"
+description = "Tailscale MagicDNS hostname"
+regex = '''\b[a-z0-9-]+\.tail[0-9a-f]+\.ts\.net\b'''
+keywords = [".ts.net"]

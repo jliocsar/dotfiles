@@ -12,8 +12,11 @@ import {
   isWake,
   normName,
   parseThreadNames,
+  quietPendingText,
+  quietSectionText,
   sectionPendingText,
   sectionText,
+  sentThreadId,
   subjectFor,
   threadNameFor,
   titlePrompt,
@@ -27,6 +30,12 @@ import {
 // Off: INBOX_THREAD=0 (everywhere), `/inbox-thread off` (this session), a
 // `-p` run, a session with no plannotator_inbox tool, or a folder in
 // OFF_BY_DEFAULT (INBOX_THREAD=1 or `/inbox-thread on` turns it on there).
+//
+// Quiet: INBOX_THREAD=quiet or `/inbox-thread quiet`, for the crew (JC 12-01).
+// The session keeps one thread, nothing posts by itself, and any send_message
+// without reply_to, a subagent's too, is pointed at the session's thread
+// (on as well). INBOX_THREAD_NAME names that thread (the crew name), else the
+// first send's own thread name does.
 
 const MODE = { plugin: 'inbox-thread', key: 'mode' } as const
 const THREAD = { plugin: 'inbox-thread', key: 'thread' } as const
@@ -88,6 +97,7 @@ async function defaultMode($: EngineInterface): Promise<Mode> {
   const env = (await $.env.get('INBOX_THREAD'))?.trim()
   if (env === '0' || env === 'off') return 'off'
   if (env === '1' || env === 'on') return 'on'
+  if (env === 'quiet') return 'quiet'
   const home = await $.env.get('HOME')
   const off = OFF_BY_DEFAULT.some(
     dir => home !== undefined && (cwd === home + dir || cwd.startsWith(`${home}${dir}/`)),
@@ -206,6 +216,36 @@ async function ensureThread($: EngineInterface, prompt: string, answer?: string)
   return naming
 }
 
+// Keeps the thread's id from a send's result, so later sends reply_to it.
+async function keepThreadId($: EngineInterface, thread: Thread, text: unknown): Promise<void> {
+  const id = typeof text === 'string' ? sentThreadId(text) : undefined
+  if (!id || thread.id === id || thread.session === undefined) return
+  await saveThread($, { ...thread, session: thread.session, id })
+}
+
+// Where a send goes: the thread's id once known, else its name.
+const target = (thread: Thread) => (thread.id ? { reply_to: thread.id } : { thread: thread.name })
+
+// The thread a model's send_message joins when it names none by reply_to: the
+// session's, else one named now (INBOX_THREAD_NAME, the send's own thread name,
+// or the old `claude · dir · id8`), with no model call on the send's path.
+async function threadForSend($: EngineInterface, args: Record<string, unknown>): Promise<Thread> {
+  const held = await heldThread($)
+  if (held) return held
+  if (naming) {
+    const named = await naming.catch(() => undefined)
+    if (named) return named
+  }
+  const session = await $.session.id()
+  const given = typeof args.thread === 'string' ? args.thread.trim() : ''
+  const name = (await $.env.get('INBOX_THREAD_NAME'))?.trim() || given || threadNameFor(cwd, session)
+  const subject = typeof args.subject === 'string' && args.subject.trim() ? args.subject.trim() : name
+  const thread = { name, subject, session }
+  await saveThread($, thread)
+
+  return thread
+}
+
 async function post($: EngineInterface, done: Turn, answer: string): Promise<void> {
   const tool = await findInboxTool($)
   if (!tool) return
@@ -221,7 +261,7 @@ async function post($: EngineInterface, done: Turn, answer: string): Promise<voi
   const res = await $.tool.call({
     tool,
     action: 'send_message',
-    thread: thread.name,
+    ...target(thread),
     subject: thread.subject,
     body,
     ...(attachments.length > 0 ? { attachments } : {}),
@@ -233,7 +273,9 @@ async function post($: EngineInterface, done: Turn, answer: string): Promise<voi
   }
   if (res.isError) {
     $.ui.toast(`inbox-thread: post failed (${(res.text ?? '').slice(0, 120)})`)
+    return
   }
+  await keepThreadId($, thread, res.text)
 }
 
 export const register: Register = on => {
@@ -243,7 +285,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'inbox-thread',
       description: "Turn posting this session's answers to the Plannotator Inbox on or off",
-      argumentHint: '[on|off|status]',
+      argumentHint: '[on|off|quiet|status]',
     })
 
     return next(e)
@@ -261,7 +303,7 @@ export const register: Register = on => {
 
   on('command.run', { command: 'inbox-thread' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
-    if (arg === 'on' || arg === 'off') {
+    if (arg === 'on' || arg === 'off' || arg === 'quiet') {
       await $.state.set(MODE, arg)
 
       return { text: `inbox-thread ${arg} for this session` }
@@ -312,7 +354,7 @@ export const register: Register = on => {
       namingStarted = true
       const prompt = firstPrompt
       $.clock.after(0, async () => {
-        if ((await modeOf($)).mode === 'off') return
+        if ((await modeOf($)).mode !== 'on') return
         await ensureThread($, prompt).catch(() => undefined)
       })
     }
@@ -321,7 +363,27 @@ export const register: Register = on => {
   })
 
   // The turn's files, and whether the model already wrote to the inbox itself.
+  // A send_message with no reply_to (a subagent's too) goes to the session's
+  // thread whatever thread name it gave, so a session never opens a second one.
   on('tool.call', async ($, e, next) => {
+    const call = e as unknown as Record<string, unknown>
+    const own = typeof call.idempotency_key === 'string' && call.idempotency_key.startsWith(KEY_PREFIX)
+    if (
+      interactive &&
+      isInboxTool(String(e.tool)) &&
+      call.action === 'send_message' &&
+      !own &&
+      !(typeof call.reply_to === 'string' && call.reply_to.trim()) &&
+      (await modeOf($)).mode !== 'off'
+    ) {
+      if (turn && e.agentId === undefined) turn.sentByModel = true
+      const thread = await threadForSend($, call)
+      const { thread: _given, reply_to: _none, ...rest } = call
+      const out = await next({ ...rest, ...target(thread) } as never)
+      if (!('deny' in out && out.deny) && !out.isError) await keepThreadId($, (await heldThread($)) ?? thread, out.text)
+
+      return out
+    }
     if (turn && e.agentId === undefined) {
       const args = e as unknown as Record<string, unknown>
       const name = String(e.tool)
@@ -341,9 +403,17 @@ export const register: Register = on => {
   on('prompt.compose', async ($, e, next) => {
     const out = await next(e)
     const tool = e.tools.find(isInboxTool)
-    if (!interactive || !tool || (await modeOf($)).mode === 'off') return out
+    const { mode } = await modeOf($)
+    if (!interactive || !tool || mode === 'off') return out
     const thread = await heldThread($)
-    const text = thread ? sectionText(thread.name) : sectionPendingText()
+    const text =
+      mode === 'quiet'
+        ? thread
+          ? quietSectionText(thread.name)
+          : quietPendingText()
+        : thread
+          ? sectionText(thread.name)
+          : sectionPendingText()
 
     return { sections: [...out.sections, { id: 'inbox-thread', scope: 'session', text }] }
   }).catch(($, e, next) => next(e))
@@ -355,7 +425,7 @@ export const register: Register = on => {
     turn = undefined
 
     if (!interactive || done.skip || done.sentByModel || e.reason !== 'answer') return out
-    if ((await modeOf($)).mode === 'off') return out
+    if ((await modeOf($)).mode !== 'on') return out
 
     // Off the turn's path: the next prompt never waits on the inbox.
     $.clock.after(0, async () => {

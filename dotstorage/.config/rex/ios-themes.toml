@@ -1,0 +1,18 @@
+# The Rex iOS app's themes, and what each one means on the laptop (~/.local/bin/rex-theme-hook reads it).
+# The app sends only its 16 colours when it takes a pane, never the theme's name, so each entry is known by its palette
+# (captured from the app 11-30). When the phone takes a pane, rex-theme-hook runs `theme tui <family> <mode>`: only the
+# TUI apps (Claude Code, pi, hunk) change, never the laptop's mode. merino's files come from scripts/merino-themes.py.
+
+[[theme]]
+name = "Merino Light"
+family = "merino"
+mode = "light"
+palette = ["#25292f", "#c6242c", "#14661e", "#995c00", "#0b60ed", "#7c4fdd", "#1e7d88", "#6f7780",
+           "#586069", "#9d0f24", "#1e832a", "#c07a00", "#3c88ff", "#9e73f8", "#3692b1", "#8e959e"]
+
+[[theme]]
+name = "Merino Dark"
+family = "merino"
+mode = "dark"
+palette = ["#494f57", "#ff7368", "#46bd3f", "#ce9923", "#66a4ff", "#b68bff", "#3fc7d6", "#b3bac3",
+           "#6f7680", "#ff9d91", "#5fd756", "#e0b443", "#84beff", "#cda7ff", "#5dd6e3", "#ffffff"]

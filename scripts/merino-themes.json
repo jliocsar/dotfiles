@@ -1,0 +1,49 @@
+{
+ "_about": "The Rex iOS app's Merino Light/Dark. ansi: captured from the app 11-30. bg/fg: estimates JC OK'd (the app doesn't send them); correct them here and rerun scripts/merino-themes.py.",
+ "light": {
+  "bg": "#fbfbfa",
+  "fg": "#25292f",
+  "cursor": null,
+  "ansi": [
+   "#25292f",
+   "#c6242c",
+   "#14661e",
+   "#995c00",
+   "#0b60ed",
+   "#7c4fdd",
+   "#1e7d88",
+   "#6f7780",
+   "#586069",
+   "#9d0f24",
+   "#1e832a",
+   "#c07a00",
+   "#3c88ff",
+   "#9e73f8",
+   "#3692b1",
+   "#8e959e"
+  ]
+ },
+ "dark": {
+  "bg": "#1f2328",
+  "fg": "#e6e8eb",
+  "cursor": null,
+  "ansi": [
+   "#494f57",
+   "#ff7368",
+   "#46bd3f",
+   "#ce9923",
+   "#66a4ff",
+   "#b68bff",
+   "#3fc7d6",
+   "#b3bac3",
+   "#6f7680",
+   "#ff9d91",
+   "#5fd756",
+   "#e0b443",
+   "#84beff",
+   "#cda7ff",
+   "#5dd6e3",
+   "#ffffff"
+  ]
+ }
+}

@@ -19,11 +19,15 @@ Item {
     property color dot: "transparent"
     property bool dotBlink: false
     property bool dotRipple: false
+    // A small glyph after the dot (the mic-off mark while JC muted himself for that captain); empty = none.
+    property string badge: ""
+    property color badgeColor: Theme.yellow
     // Keeps the pill lit while this item's popup is open.
     property bool active: false
     readonly property bool hovered: mouse.containsMouse
     signal clicked()
     signal rightClicked()
+    signal middleClicked()
 
     implicitWidth: row.implicitWidth + Theme.indicatorPadding * 2
     implicitHeight: Theme.barHeight
@@ -101,6 +105,14 @@ Item {
                 }
             }
         }
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.badge.length > 0
+            text: root.badge
+            color: root.badgeColor
+            font.pixelSize: root.iconSize - 3
+        }
     }
 
     MouseArea {
@@ -108,8 +120,8 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : mouse.button === Qt.MiddleButton ? root.middleClicked() : root.clicked()
     }
 
     Tooltip {

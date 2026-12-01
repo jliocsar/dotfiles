@@ -10,6 +10,7 @@ const FILES = new Set([`${HOME}/shot.png`, `${HOME}/mock.html`, `${HOME}/.claude
 
 const TITLE = 'Mock page for checkout'
 const LEGACY = 'claude · app · abcdef12'
+const THREAD_ID = 'msg_01QUIET'
 
 type World = {
   env?: Record<string, string>
@@ -58,6 +59,10 @@ const world = (on: On, { env = {}, inbox = true, open = [], title = TITLE, store
     const call = e as unknown as Record<string, unknown>
     if (String(e.tool) === INBOX && call.action === 'read_thread') return { result: listing(open) }
     if (String(e.tool) === INBOX) sent.push({ ...call })
+    if (String(e.tool) === INBOX && call.action === 'send_message') {
+      const text = `Sent to the Plannotator Inbox (thread ${THREAD_ID}, http://localhost:1/#thread=${THREAD_ID}).`
+      return { result: text, text } as never
+    }
     return { result: 'ok' }
   })
 
@@ -111,7 +116,7 @@ test('a typed turn posts its answer, files and prompt to the session thread', as
   expect(msg.attachments).toEqual([`${HOME}/mock.html`, `${HOME}/.claude/plans/plan.md`])
 })
 
-test('the second turn goes to the same thread with the first subject', async ($, on) => {
+test('the second turn goes to the same thread (by its id) with the first subject', async ($, on) => {
   const { sent, clock } = world(on)
   await start($)
 
@@ -119,7 +124,8 @@ test('the second turn goes to the same thread with the first subject', async ($,
   await turn($, 'second ask', 'a long enough second answer here')
   await clock.advance(1)
 
-  expect(sent.map(m => m.thread)).toEqual([TITLE, TITLE])
+  // The second replies to the thread's id the first post returned.
+  expect(sent.map(m => m.thread ?? m.reply_to)).toEqual([TITLE, THREAD_ID])
   expect(sent.map(m => m.subject)).toEqual([TITLE, TITLE])
 })
 
@@ -276,4 +282,65 @@ test('titles come back as one plain line', async () => {
   expect(cleanTitle('Title: "Fix the flaky login test."\nmore')).toBe('Fix the flaky login test')
   expect(cleanTitle('**Checkout mock page**')).toBe('Checkout mock page')
   expect(cleanTitle('  \n...')).toBeUndefined()
+})
+
+test('quiet: nothing posts by itself, sends go to the crew-named thread, then reply_to its id', async ($, on) => {
+  const { sent, clock, asked } = world(on, { env: { INBOX_THREAD: 'quiet', INBOX_THREAD_NAME: 'nix' } })
+  on('prompt.compose', () => ({ sections: [] }))
+  await start($)
+
+  expect((await $.prompt.compose(COMPOSE)).sections[0]!.text).toContain('Nothing is posted there by itself')
+
+  await turn($, 'build the checkout mock page', 'built it, all good, long enough answer')
+  await clock.advance(1)
+  expect(sent).toHaveLength(0)
+  expect(asked).toHaveLength(0)
+
+  await turn($, 'report it', 'reported', [
+    { tool: INBOX, action: 'send_message', thread: 'checkout page', subject: 'Checkout', body: 'done' },
+  ])
+  await turn($, 'one more', 'asked', [{ tool: INBOX, action: 'send_message', thread: 'another topic', body: 'q?' }])
+  // A subagent's send lands there too.
+  await turn($, 'sub', 'sub answer that is long enough', [{ tool: INBOX, action: 'send_message', body: 'from a subagent', agentId: 'a1' }], 'a1')
+  await clock.advance(1)
+
+  expect(sent.map(m => [m.thread, m.reply_to])).toEqual([
+    ['nix', undefined],
+    [undefined, THREAD_ID],
+    [undefined, THREAD_ID],
+  ])
+  expect((await $.prompt.compose(COMPOSE)).sections[0]!.text).toContain('named "nix"')
+})
+
+test('quiet: with no INBOX_THREAD_NAME the first send names the thread; a reply_to elsewhere stays', async ($, on) => {
+  const { sent, clock } = world(on, { env: { INBOX_THREAD: 'quiet' } })
+  await start($)
+
+  await turn($, 'go', 'went', [
+    { tool: INBOX, action: 'send_message', reply_to: 'msg_ELSEWHERE', body: 'answering him there' },
+    { tool: INBOX, action: 'send_message', thread: 'Disk trims', body: 'report' },
+    { tool: INBOX, action: 'send_message', thread: 'a second topic', body: 'more' },
+  ])
+  await clock.advance(1)
+
+  expect(sent.map(m => [m.thread, m.reply_to])).toEqual([
+    [undefined, 'msg_ELSEWHERE'],
+    ['Disk trims', undefined],
+    [undefined, THREAD_ID],
+  ])
+})
+
+test('on: the auto-post replies to the thread id once the first post returned it', async ($, on) => {
+  const { sent, clock } = world(on)
+  await start($)
+
+  await turn($, 'first ask', 'a long enough first answer here')
+  await clock.advance(1)
+  await turn($, 'second ask', 'a long enough second answer here')
+  await clock.advance(1)
+
+  expect(sent.map(m => [m.thread, m.reply_to])).toEqual([
+    [TITLE, undefined],
+    [undefined, THREAD_ID],
+  ])
 })
