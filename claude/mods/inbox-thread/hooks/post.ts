@@ -89,6 +89,22 @@ export const sectionText = (thread: string) =>
     `When you call plannotator_inbox send_message yourself (a :::question decision, a report), pass thread: "${thread}" so it lands in this thread, not a new one. A turn where you send one is not posted again, so put in it what the person needs. Don't send the answer twice.`,
   ].join('\n\n')
 
+// quiet: nothing posts by itself; the model's own sends land in the thread.
+export const quietSectionText = (thread: string) =>
+  [
+    '# Plannotator Inbox thread',
+    `This session is one Plannotator Inbox thread, named "${thread}". Nothing is posted there by itself: when the person should hear from you (a :::question decision, finished work, a blocker), call plannotator_inbox send_message. Any send without reply_to lands in this thread by itself, so never start another; with reply_to (answering a message from another thread) it stays where you point it.`,
+  ].join('\n\n')
+
+export const quietPendingText = () =>
+  [
+    '# Plannotator Inbox thread',
+    'This session is one Plannotator Inbox thread. Nothing is posted there by itself: when the person should hear from you (a :::question decision, finished work, a blocker), call plannotator_inbox send_message. Your first send opens the thread and every later send without reply_to lands in it by itself, so never start another.',
+  ].join('\n\n')
+
+// The thread id a send_message result names: "... (thread msg_…, http…)".
+export const sentThreadId = (text: string): string | undefined => /\(thread (msg_[A-Za-z0-9]+)/.exec(text)?.[1]
+
 // Before the session's thread has a name (the first prompt's turn).
 export const sectionPendingText = () =>
   [
