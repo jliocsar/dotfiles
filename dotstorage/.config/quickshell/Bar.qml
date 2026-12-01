@@ -282,6 +282,36 @@ PanelWindow {
                                     }
                                 }
                             }
+
+                            // Mute (JC 11-30: "a mute button ... to mute myself only for you so I can keep talking on my laptop"): only while
+                            // voice is live with steel. Lit = muted: the mic reaches no one, live stays on. voice.sh mute toggle.
+                            Rectangle {
+                                id: steelMuteChip
+                                readonly property bool isMuted: VoiceMode.muted("steel")
+                                visible: VoiceMode.on && VoiceMode.owner === "steel"
+                                width: 30
+                                height: 24
+                                radius: 6
+                                color: isMuted ? Theme.selection : steelMuteMouse.containsMouse ? Theme.hover : "transparent"
+                                border.width: isMuted ? 1 : 0
+                                border.color: Theme.border
+                                Behavior on color { ColorAnimation { duration: 80 } }
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    text: "\u{f0371}" // md-microphone_variant_off
+                                    font.pixelSize: 13
+                                    color: steelMuteChip.isMuted ? Theme.yellow : steelMuteMouse.containsMouse ? Theme.fg : Theme.muted
+                                }
+
+                                MouseArea {
+                                    id: steelMuteMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: VoiceMode.toggleMute()
+                                }
+                            }
                         }
                     }
                 }

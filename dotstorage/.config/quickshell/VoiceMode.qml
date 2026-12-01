@@ -10,6 +10,8 @@ Singleton {
     id: root
 
     property string mode: "off"
+    // tmp/voice/muted: the captain JC muted himself for (voice.sh mute), absent when unmuted (shipwright 11-30).
+    property string mutedFor: ""
     // the hey-flint standby, asleep: not live, but the keyword works (JC 11-27: "so I know that I can trigger via
     // the keyword"). voiced writes asleep while the standby waits for "hey flint"
     readonly property bool asleep: mode === "asleep"
@@ -45,6 +47,27 @@ Singleton {
     function talk(who, value) {
         Quickshell.execDetached(value ? [root.script, "on", "--to", who] : [root.script, "off"]);
     }
+    // Mute: the mic reaches no captain while live stays on, answers still play. Only while voice is on; it acts on
+    // the live's owner. muted(who): the file names who, and who owns the live.
+    function muted(who) {
+        return root.on && root.owner === who && root.mutedFor === who;
+    }
+    function toggleMute() {
+        Quickshell.execDetached([root.script, "mute", "toggle"]);
+        muteCheck.left = 8;
+        muteCheck.restart();
+    }
+    // tmp/voice/muted comes and goes without a state change (a watch can't see it appear): look a few times after a click.
+    Timer {
+        id: muteCheck
+        property int left: 0
+        interval: 250
+        repeat: true
+        onTriggered: {
+            mutedFile.reload();
+            if (--left <= 0) stop();
+        }
+    }
     function toggle() {
         setOn(!root.on);
     }
@@ -54,8 +77,23 @@ Singleton {
         path: Quickshell.env("HOME") + "/Projects/poormans-captain/tmp/voice/state"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.mode = text().trim() || "off"
-        onLoadFailed: root.mode = "off"
+        onLoaded: {
+            root.mode = text().trim() || "off";
+            mutedFile.reload();
+        }
+        onLoadFailed: {
+            root.mode = "off";
+            mutedFile.reload();
+        }
+    }
+    FileView {
+        id: mutedFile
+        path: Quickshell.env("HOME") + "/Projects/poormans-captain/tmp/voice/muted"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.mutedFor = text().trim()
+        onLoadFailed: root.mutedFor = ""
     }
 
     // A watch can miss the file appearing; a cheap poll is the safety net.

@@ -246,6 +246,36 @@ BarPopup {
                         }
                     }
                 }
+
+                // Mute (JC 11-30: "a mute button ... to mute myself only for you so I can keep talking on my laptop"): only while
+                // voice is live with flint. Lit = muted: the mic reaches no one, live stays on. voice.sh mute toggle.
+                Rectangle {
+                    id: flintMuteChip
+                    readonly property bool isMuted: VoiceMode.muted("flint")
+                    visible: VoiceMode.on && VoiceMode.owner === "flint"
+                    width: 30
+                    height: 24
+                    radius: 6
+                    color: isMuted ? Theme.selection : flintMuteMouse.containsMouse ? Theme.hover : "transparent"
+                    border.width: isMuted ? 1 : 0
+                    border.color: Theme.border
+                    Behavior on color { ColorAnimation { duration: 80 } }
+
+                    Icon {
+                        anchors.centerIn: parent
+                        text: "\u{f0371}" // md-microphone_variant_off
+                        font.pixelSize: 13
+                        color: flintMuteChip.isMuted ? Theme.yellow : flintMuteMouse.containsMouse ? Theme.fg : Theme.muted
+                    }
+
+                    MouseArea {
+                        id: flintMuteMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: VoiceMode.toggleMute()
+                    }
+                }
             }
         }
     }
