@@ -135,7 +135,7 @@ PanelWindow {
             icon: "󰠳" // md-ship_wheel
             iconSize: 15
             iconColor: Flint.reachable ? Theme.cyan : Theme.dim
-            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + " · right-click: voice on/off · middle-click: mute"
+            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: voice on/off · middle-click: mute")
             // The captain's voice mode (Mod+Shift+Space), VoiceMode.dot's rules. A Steel session shows on the anvil
             // only: JC read the wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
             dot: VoiceMode.dot("flint")
@@ -146,7 +146,7 @@ PanelWindow {
             badge: VoiceMode.muted("flint") ? "\u{f0371}" : "" // md-microphone_variant_off
             active: bridgePopup.visible
             onClicked: bridgePopup.visible = !bridgePopup.visible
-            onRightClicked: VoiceMode.toggle()
+            onRightClicked: VoiceMode.rightClick("flint")
             onMiddleClicked: VoiceMode.muteFor("flint")
 
             FlintPopup {
@@ -163,8 +163,8 @@ PanelWindow {
             readonly property color steel: Theme.light ? "#4f6b85" : "#9fb4c8"
             icon: "\u{f089b}" // md-anvil
             iconSize: 15
-            iconColor: Steel.speaking || Steel.talking ? Theme.barFg : !Steel.up ? Theme.dim : steel
-            tooltip: Steel.tooltip
+            iconColor: Steel.speaking || VoiceMode.live("steel") ? Theme.barFg : !Steel.up ? Theme.dim : steel
+            tooltip: Steel.tooltip + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: talk to Steel · middle-click: mute")
             active: steelPopup.visible
             // A Steel voice session: the wheel's dot, same rules (VoiceMode.dot), and a lit icon. The dot means voice
             // only (JC 11-30 dropped the orange open-for-you dot); the open count is in the tooltip and popup header.
@@ -173,9 +173,9 @@ PanelWindow {
             dotRipple: VoiceMode.ripple("steel")
             badge: VoiceMode.muted("steel") ? "\u{f0371}" : "" // the wheel's mute mark (md-microphone_variant_off)
             // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
-            // Middle-click: mute/unmute JC for Steel while the live is Steel's.
+            // Middle-click: mute/unmute JC for Steel while Steel's live is on (VoiceMode.muteFor/rightClick).
             onClicked: steelPopup.visible = !steelPopup.visible
-            onRightClicked: Steel.talk()
+            onRightClicked: VoiceMode.rightClick("steel")
             onMiddleClicked: VoiceMode.muteFor("steel")
 
             BarPopup {
@@ -217,7 +217,7 @@ PanelWindow {
                     id: steelVoiceRow
                     width: parent.width
                     height: 38
-                    readonly property bool live: VoiceMode.on && VoiceMode.owner === "steel"
+                    readonly property bool live: VoiceMode.live("steel")
                     readonly property var options: [
                         { value: false, label: "off", glyph: "\u{f036d}" }, // md-microphone_off
                         { value: true, label: "live", glyph: "\u{f036c}" }   // md-microphone
@@ -295,7 +295,7 @@ PanelWindow {
                             Rectangle {
                                 id: steelMuteChip
                                 readonly property bool isMuted: VoiceMode.muted("steel")
-                                visible: VoiceMode.on && VoiceMode.owner === "steel"
+                                visible: VoiceMode.live("steel")
                                 width: 30
                                 height: 24
                                 radius: 6
@@ -316,7 +316,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: VoiceMode.toggleMute()
+                                    onClicked: VoiceMode.muteFor("steel")
                                 }
                             }
                         }

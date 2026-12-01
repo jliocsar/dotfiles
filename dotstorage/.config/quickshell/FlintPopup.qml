@@ -207,7 +207,7 @@ BarPopup {
                     Rectangle {
                         id: voiceChip
                         required property var modelData
-                        readonly property bool isCurrent: modelData.value === (VoiceMode.on && VoiceMode.owner === "flint")
+                        readonly property bool isCurrent: modelData.value === VoiceMode.live("flint")
                         width: 74
                         height: 24
                         radius: 6
@@ -252,7 +252,7 @@ BarPopup {
                 Rectangle {
                     id: flintMuteChip
                     readonly property bool isMuted: VoiceMode.muted("flint")
-                    visible: VoiceMode.on && VoiceMode.owner === "flint"
+                    visible: VoiceMode.live("flint")
                     width: 30
                     height: 24
                     radius: 6
@@ -273,7 +273,7 @@ BarPopup {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: VoiceMode.toggleMute()
+                        onClicked: VoiceMode.muteFor("flint")
                     }
                 }
             }

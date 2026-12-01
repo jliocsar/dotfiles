@@ -20,48 +20,82 @@ Singleton {
     readonly property bool busy: mode === "starting" || mode === "loading"
     readonly property bool speaking: mode === "speaking"
 
-    // One dot for every captain's indicator (JC 11-30: Steel's "should follow the same dot-logic as" Flint's): red =
-    // live and ready, amber blinking = starting up or waiting on the answer, red ripple = speaking, green = the
-    // hey-flint standby, none = off. Only the captain the session is for shows it: Steel while JC's words go to
-    // Steel or Steel speaks (Steel.qml), else Flint.
-    readonly property string owner: Steel.talking || Steel.speaking ? "steel" : "flint"
-    function dot(who) {
-        return root.owner !== who ? "transparent" : root.busy ? Theme.yellow : root.on ? Theme.red : root.asleep ? Theme.green : "transparent";
+    // Live for both (shipwright's contract, JC 11-30): `voice.sh status --json` -> {on, live: [..], to, muted: [..]}: who's
+    // live, who hears JC, who's muted. v2 = that answered; a voice.sh without it falls back to one live, one owner.
+    property bool v2: false
+    property bool sOn: false
+    property var sLive: []
+    property string sTo: ""
+    property var sMuted: []
+
+    // The captain who hears JC: the status's listener, else Steel while JC's words go to Steel or Steel speaks.
+    readonly property string owner: root.v2 ? (root.sTo || "flint") : (Steel.talking || Steel.speaking ? "steel" : "flint")
+    // who's live is on: both can be at once (v2)
+    function live(who) {
+        return root.v2 ? root.sOn && root.sLive.indexOf(who) >= 0 : root.on && root.owner === who;
     }
+    // Muted: JC's words don't reach who (another captain listens, or nobody does).
+    function muted(who) {
+        return root.v2 ? root.sOn && root.sMuted.indexOf(who) >= 0 : root.on && root.owner === who && root.mutedFor === who;
+    }
+
+    // One dot for every captain's indicator (JC 11-30: Steel's "should follow the same dot-logic as" Flint's): red =
+    // live, amber blinking = starting up or waiting on that captain's answer, red ripple = that captain speaking, green =
+    // the hey-flint standby, none = off. Each live captain shows its own; a muted one adds the mic-off mark (Bar.qml).
     function blink(who) {
-        return root.owner === who && root.busy;
+        return root.live(who) && (root.mode === "starting" || (root.mode === "loading" && root.owner === who));
+    }
+    function dot(who) {
+        if (root.live(who)) return root.blink(who) ? Theme.yellow : Theme.red;
+        return root.asleep && who === "flint" ? Theme.green : "transparent";
     }
     function ripple(who) {
-        return root.owner === who && root.speaking;
+        return root.live(who) && root.speaking && (Steel.voiceSpeaker === "steel") === (who === "steel");
     }
 
     readonly property string script: Quickshell.env("HOME") + "/Projects/poormans-captain/voice/voice.sh"
 
-    // Turn it on or off (the bridge popup's Voice switch, a right-click on the wheel). Mod+Shift+Space runs
-    // `voice.sh key` instead, which also stops the captain mid-sentence.
+    // Turn it on or off (Mod+Shift+Space runs `voice.sh key` instead, which also stops the captain mid-sentence).
     function setOn(value) {
         Quickshell.execDetached([root.script, value ? "on" : "off"]);
     }
-    // Voice with one captain on or off (the popups' Voice switches): on talks to that captain, starting voice if it's
-    // off and only switching who JC talks to if it's on; off ends voice.
+    // The popups' Voice switches: on = who's live on and who hears JC (starting voice if it's off); off = who's live off
+    // (v2: the other stays live), else voice off.
     function talk(who, value) {
-        Quickshell.execDetached(value ? [root.script, "on", "--to", who] : [root.script, "off"]);
+        Quickshell.execDetached(value ? [root.script, "on", "--to", who] : root.v2 ? [root.script, "off", "--to", who] : [root.script, "off"]);
+        root.settle();
     }
-    // Mute: the mic reaches no captain while live stays on, answers still play. Only while voice is on; it acts on
-    // the live's owner. muted(who): the file names who, and who owns the live.
-    function muted(who) {
-        return root.on && root.owner === who && root.mutedFor === who;
-    }
-    // The middle-click on a captain's own bar icon (JC 11-30): mutes only while the live is that captain's.
+    // Middle-click on a captain's bar icon, the popups' mute chips (JC 11-30): v2: unmute who = who hears JC, the other
+    // is muted; mute who = nobody hears him. Only while who's live is on.
     function muteFor(who) {
-        if (root.on && root.owner === who) root.toggleMute();
+        if (!root.live(who)) return;
+        Quickshell.execDetached(root.v2 ? [root.script, "mute", who, "toggle"] : [root.script, "mute", "toggle"]);
+        root.settle();
+    }
+    // Right-click on a captain's bar icon (JC 11-30: "I can mute both of you just by right-clicking, like whoever is not
+    // muted"): v2: who live = nobody hears JC (`mute all`); who not live = who's live on, who hears him. Before v2: the
+    // old toggle, voice on/off (Steel: Steel.talk).
+    function rightClick(who) {
+        if (!root.v2) {
+            if (who === "steel") Steel.talk();
+            else root.toggle();
+            return;
+        }
+        Quickshell.execDetached(root.sOn && root.live(who) ? [root.script, "mute", "all"] : [root.script, "on", "--to", who]);
+        root.settle();
     }
     function toggleMute() {
         Quickshell.execDetached([root.script, "mute", "toggle"]);
+        root.settle();
+    }
+    function toggle() {
+        setOn(!root.on);
+    }
+    // A click changes live/to/muted without a state change (a watch can't see a file appear): look a few times after.
+    function settle() {
         muteCheck.left = 8;
         muteCheck.restart();
     }
-    // tmp/voice/muted comes and goes without a state change (a watch can't see it appear): look a few times after a click.
     Timer {
         id: muteCheck
         property int left: 0
@@ -69,11 +103,47 @@ Singleton {
         repeat: true
         onTriggered: {
             mutedFile.reload();
+            root.refreshStatus();
             if (--left <= 0) stop();
         }
     }
-    function toggle() {
-        setOn(!root.on);
+
+    function refreshStatus() {
+        if (status.running) status.again = true;
+        else status.running = true;
+    }
+    function readStatus(t) {
+        try {
+            const j = JSON.parse(t);
+            if (!Array.isArray(j.live) || !Array.isArray(j.muted)) throw "old";
+            root.sOn = !!j.on;
+            root.sLive = j.live;
+            root.sTo = j.to || "";
+            root.sMuted = j.muted;
+            root.v2 = true;
+        } catch (e) {
+            root.v2 = false;
+        }
+    }
+    Process {
+        id: status
+        property bool again: false
+        command: [root.script, "status", "--json"]
+        stdout: StdioCollector { onStreamFinished: root.readStatus(text) }
+        onExited: code => {
+            if (code !== 0) root.v2 = false;
+            if (again) {
+                again = false;
+                running = true;
+            }
+        }
+    }
+    // live / to / muted change without a state change: poll while voice is on.
+    Timer {
+        interval: 1000
+        running: root.on || root.sOn
+        repeat: true
+        onTriggered: root.refreshStatus()
     }
 
     FileView {
@@ -84,10 +154,12 @@ Singleton {
         onLoaded: {
             root.mode = text().trim() || "off";
             mutedFile.reload();
+            root.refreshStatus();
         }
         onLoadFailed: {
             root.mode = "off";
             mutedFile.reload();
+            root.refreshStatus();
         }
     }
     FileView {
