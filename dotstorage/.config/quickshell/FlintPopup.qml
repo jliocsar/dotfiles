@@ -279,4 +279,83 @@ BarPopup {
             }
         }
     }
+
+    // Hey Flint (JC 12-01: "Start it now, and from a bar toggle after this"): the standby, `voice.sh wake on|off`.
+    // on = the mic stays open on the laptop and "hey flint" turns live on; off = only the keybind/bar start voice.
+    Item {
+        id: wakeRow
+        width: parent.width
+        height: 38
+        readonly property var options: [
+            { value: false, label: "off", glyph: "\u{f036d}" }, // md-microphone_off
+            { value: true, label: "on", glyph: "\u{f036c}" }    // md-microphone
+        ]
+
+        Label {
+            anchors.left: parent.left
+            anchors.leftMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Hey Flint"
+            color: Theme.muted
+        }
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: wakeChoices.implicitWidth + 4
+            height: 28
+            radius: 7
+            color: Theme.panelAlt
+
+            Row {
+                id: wakeChoices
+                anchors.centerIn: parent
+                spacing: 2
+
+                Repeater {
+                    model: wakeRow.options
+
+                    Rectangle {
+                        id: wakeChip
+                        required property var modelData
+                        readonly property bool isCurrent: modelData.value === VoiceMode.sStandby
+                        width: 74
+                        height: 24
+                        radius: 6
+                        color: isCurrent ? Theme.selection : wakeMouse.containsMouse ? Theme.hover : "transparent"
+                        border.width: isCurrent ? 1 : 0
+                        border.color: Theme.border
+                        Behavior on color { ColorAnimation { duration: 80 } }
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: wakeChip.modelData.glyph
+                                font.pixelSize: 12
+                                color: !wakeChip.isCurrent ? Theme.muted : wakeChip.modelData.value ? Theme.green : Theme.cyan
+                            }
+
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: wakeChip.modelData.label
+                                font.pixelSize: Theme.fontSizeSmall + 1
+                                color: wakeChip.isCurrent ? Theme.fgStrong : wakeMouse.containsMouse ? Theme.fg : Theme.muted
+                            }
+                        }
+
+                        MouseArea {
+                            id: wakeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: wakeChip.isCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: if (!wakeChip.isCurrent) VoiceMode.wake(wakeChip.modelData.value)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
