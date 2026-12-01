@@ -3,8 +3,8 @@
 #USAGE flag "--builds" help="Also rebuild niri and quickshell (heavy source builds; they rebuild only when their pinned version changed)"
 set -uo pipefail
 
-# Run it yourself, in your own terminal, right after the `update` alias (apt upgrade + mise upgrade): it asks
-# for sudo once and keeps it warm. Agents can't sudo, so this isn't theirs to run.
+# The `update` function (zsh/dotfiles.zsh) runs it last, after apt and mise upgrade, so JC just runs `update`
+# in his own terminal. It reuses the sudo apt primed and keeps it warm. Agents can't sudo: not theirs to run.
 #
 #   mise run system:update             the app tasks below
 #   mise run system:update --builds    + niri and quickshell

@@ -56,8 +56,22 @@ alias gsl='git switch -'
 ### neovim
 alias nvim:cfg="nvim ~/.config/nvim"
 
-### apt + mise tools
-alias update='sudo apt update -y && sudo apt upgrade -y && sudo apt autoremove -y && sudo apt autoclean -y && mise self-update -y && mise upgrade && mise -C ~/Projects/Work upgrade node && { ! systemctl --user -q is-active plannotator-inbox || systemctl --user restart plannotator-inbox; }'
+### apt + mise tools, then the app tasks (mise run system:update)
+# One sudo prompt: the apt steps prime it, system:update reuses it and keeps it warm. The app tasks run even
+# if a step before them failed; it returns the first failure.
+unalias update 2>/dev/null
+update() {
+  local rc=0
+  sudo apt update -y && sudo apt upgrade -y && sudo apt autoremove -y && sudo apt autoclean -y &&
+    mise self-update -y && mise upgrade && mise -C ~/Projects/Work upgrade node &&
+    { ! systemctl --user -q is-active plannotator-inbox || systemctl --user restart plannotator-inbox; } || rc=$?
+  local apps=0
+  (cd ~ && mise run system:update) || apps=$?
+  ((rc)) || rc=$apps
+  local logs=(~/.cache/update-system/*.log(N.om))
+  echo "[update] log: ${logs[1]:-none}"
+  return $rc
+}
 
 ### dotfiles
 alias __assert_dotfiles="if [[ ! -d $HOME/.dotfiles ]]; then echo '~/.dotfiles not found'; return 1; fi"
