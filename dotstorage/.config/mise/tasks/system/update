@@ -14,7 +14,7 @@ set -uo pipefail
 # quickshell, voiced or rex.service. Log: ~/.cache/update-system/<timestamp>.log, summary at the end.
 #
 # Not here, `update`'s apt upgrade already covers them (apt repos): dev:claude-desktop, dev:rex, dev:sbx,
-# web:ladybird, dev:docker, dev:tailscale. Not updates: base:*, term:*, dev:claude-mcp, system:settings,
+# web:ladybird, dev:docker, dev:tailscale. Not updates: base:*, term:*, system:settings,
 # system:inotify, system:ssh-server, system:pantheon.
 #
 # Each task, and whether nix could take it over later (the nix plan: jliocsar/dotfiles#5):
@@ -30,10 +30,11 @@ set -uo pipefail
 #   dev:paper           patched AppImage, checked   nix: maybe, appimageTools + the same asar patch
 #   dev:amp             `amp update`                nix: yes, llm-agents.nix has amp
 #   system:fonts        missing fonts + fc-cache    nix: yes, home-manager fonts (SF Pro needs a fetchurl)
+#   dev:claude-plugins  MCPs, plugins, skills       nix: maybe, home-manager programs.claude-code (as on the VMs)
 #   system:niri         --builds, pinned tag        nix: yes, nixpkgs niri (needs non-nixos-gpu-setup)
 #   system:quickshell   --builds, pinned Qt         nix: yes, nixpkgs quickshell (brings its own Qt)
 
-tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-office dev:bb dev:paper dev:amp system:fonts)
+tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-office dev:bb dev:paper dev:amp system:fonts dev:claude-plugins)
 builds=0
 [[ "${usage_builds:-}" == true ]] && builds=1
 for arg in "$@"; do [[ "$arg" == --builds ]] && builds=1; done

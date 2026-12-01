@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#MISE description="Claude Code, personal account: add the MCP servers (fff, lx, executor), update plugins, update global skills"
+#MISE dir="/tmp"
+# Personal account only: unset CLAUDE_CONFIG_DIR so this never writes to ~/.claude-work (JC updates that one by hand).
+# Re-runnable: each server is removed first, then added again as below. system:update runs it last.
+# EXECUTOR_URL stays literal; Claude Code expands it when it starts the server.
+set -euo pipefail
+
+if ! command -v claude >/dev/null; then
+  echo "[dev] claude not installed, skipping MCP servers and plugins"
+  exit 0
+fi
+
+personal() { env -u CLAUDE_CONFIG_DIR claude "$@"; }
+
+add_mcp() {
+  local name=$1 json=$2
+  personal mcp remove -s user "$name" >/dev/null 2>&1 || true
+  personal mcp add-json -s user "$name" "$json"
+}
+
+# update_plugin <marketplace> <plugin>: refresh the marketplace, then the plugin from it.
+update_plugin() {
+  local mp=$1 plugin=$2
+  echo "[dev] updating plugin $plugin@$mp"
+  personal plugin marketplace update "$mp"
+  personal plugin update "$plugin@$mp" --scope user
+}
+
+add_mcp fff '{"command":"fff-mcp"}'
+add_mcp lx '{"command":"lx","args":["mcp"],"env":{"LX_EMBED_ENABLED":"1"}}'
+add_mcp executor '{"type":"http","url":"${EXECUTOR_URL}/toolkits/personal"}'
+echo "[dev] claude MCP servers added (personal, user scope)"
+
+update_plugin plannotator plannotator
+
+# Global skills that came from `npx skills add` (~/.agents/.skill-lock.json). Only the ones still on disk:
+# the lock keeps entries for skills removed by hand, and a bare `skills update` would bring them back.
+# The hand-written skills are untracked and untouched. They live in dotstorage, so an update shows up as a
+# dotfiles change to commit. An update can also link a skill into another agent's dir: keep ~/.claude/skills as it was.
+update_skills() {
+  local lock=$HOME/.agents/.skill-lock.json skills=() name
+  [[ -f "$lock" ]] || { echo "[dev] no skills lock, skipping skills update"; return 0; }
+  while read -r name; do
+    [[ -d "$HOME/.agents/skills/$name" ]] && skills+=("$name")
+  done < <(jq -r '.skills // {} | keys[]' "$lock")
+  if ((${#skills[@]} == 0)); then
+    echo "[dev] no installed skills to update"
+    return 0
+  fi
+  echo "[dev] updating global skills: ${skills[*]}"
+  local before
+  before=$(find "$HOME/.claude/skills/" -maxdepth 1 -type l -printf '%f\n' | sort)
+  npx -y skills update -g -y "${skills[@]}" </dev/null
+  comm -13 <(echo "$before") <(find "$HOME/.claude/skills/" -maxdepth 1 -type l -printf '%f\n' | sort) |
+    while read -r name; do rm -f "$HOME/.claude/skills/$name"; done
+}
+
+if command -v npx >/dev/null && command -v jq >/dev/null; then
+  update_skills
+else
+  echo "[dev] npx or jq not found, skipping skills update"
+fi
