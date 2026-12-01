@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#MISE description="Install or update tldraw office (was tldraw offline)"
+#MISE dir="/tmp"
+set -euo pipefail
+
+# tldraw/tldraw-offline became tldraw/tldraw-office at v1.25.0 (12-01): the .deb is now the
+# "tldraw-office" package. It ships the old one's files (tldraw-offline.desktop, its icons) without a
+# Replaces, so the old "tldraw-offline" package goes first. Canvases and settings live in
+# ~/.config/tldraw for both, and removing a package leaves them alone.
+latest=$(curl -fsSL https://api.github.com/repos/tldraw/tldraw-office/releases/latest | jq -re '.tag_name | ltrimstr("v")')
+installed=$(dpkg-query -W -f='${Version}' tldraw-office 2>/dev/null || true)
+if [[ "$installed" == "$latest" ]]; then
+  echo "[dev] tldraw-office $latest already installed"
+  exit 0
+fi
+
+echo "[dev] Installing tldraw-office $latest${installed:+ (was $installed)}"
+trap 'rm -f /tmp/tldraw-office.deb' EXIT
+curl -fsSLo /tmp/tldraw-office.deb \
+  https://github.com/tldraw/tldraw-office/releases/latest/download/tldraw-office-linux-amd64.deb
+if dpkg-query -W -f='${Status}' tldraw-offline 2>/dev/null | grep -q 'ok installed'; then
+  echo "[dev] Removing the old tldraw-offline package (~/.config/tldraw stays)"
+  sudo apt-get remove -y tldraw-offline
+fi
+# apt (not dpkg -i) so new dependencies get pulled in
+sudo apt-get install -y /tmp/tldraw-office.deb

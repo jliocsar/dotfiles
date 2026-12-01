@@ -25,7 +25,7 @@ set -uo pipefail
 #   web:discord         .deb, version-checked       nix: yes, nixpkgs discord
 #   dev:ghostty         ppa .deb, version-checked   nix: yes, nixpkgs ghostty (needs nixGL / non-nixos-gpu-setup)
 #   dev:ente-auth       .deb, version-checked       nix: yes, nixpkgs ente-auth
-#   dev:tldraw-offline  .deb, always re-installs    nix: no, not in nixpkgs (a fetchurl .deb derivation would do)
+#   dev:tldraw-office   .deb, version-checked       nix: no, not in nixpkgs (a fetchurl .deb derivation would do)
 #   dev:bb              AppImage, always re-fetched nix: maybe, appimageTools.wrapType2 over the release
 #   dev:paper           patched AppImage, checked   nix: maybe, appimageTools + the same asar patch
 #   dev:amp             `amp update`                nix: yes, llm-agents.nix has amp
@@ -33,7 +33,7 @@ set -uo pipefail
 #   system:niri         --builds, pinned tag        nix: yes, nixpkgs niri (needs non-nixos-gpu-setup)
 #   system:quickshell   --builds, pinned Qt         nix: yes, nixpkgs quickshell (brings its own Qt)
 
-tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-offline dev:bb dev:paper dev:amp system:fonts)
+tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-office dev:bb dev:paper dev:amp system:fonts)
 builds=0
 [[ "${usage_builds:-}" == true ]] && builds=1
 for arg in "$@"; do [[ "$arg" == --builds ]] && builds=1; done
