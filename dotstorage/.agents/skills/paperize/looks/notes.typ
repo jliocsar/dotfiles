@@ -40,9 +40,15 @@
 #set raw(theme: none)
 // no ligatures in code: print the characters a reader would type (>= not ⩾, => not ⇒)
 #show raw: set text(font: mono, size: size.small * squeeze, fill: ink, ligatures: false, discretionary-ligatures: false, features: (calt: 0))
-#show raw.where(block: true): it => block(breakable: it.lines.len() > 30, width: 100%, stroke: (left: 0.6pt + ink), inset: (left: 9pt, y: 3pt), fit-code(it))
+#show raw.where(block: true): it => block(
+  above: 1.4em, below: 1.4em, breakable: it.lines.len() > 30, width: 100%,
+  stroke: (left: 0.6pt + ink), inset: (left: 12pt, right: 4pt, y: 7pt), fit-code(it),
+)
 
-#set table(stroke: (_, y) => (top: if y <= 1 { 0.6pt + ink } else { 0.3pt + ink }, bottom: 0.6pt + ink), inset: (x: 4pt, y: 4.5pt))
+// tables, book style: a rule above and below the table, a lighter one under the header,
+// hairlines between rows (one line per boundary, never doubled)
+#set table(stroke: (_, y) => (top: if y == 1 { 0.5pt + ink } else if y > 1 { 0.25pt + ink }), inset: (x: 5pt, y: 5pt))
+#show table: it => block(stroke: (top: 0.8pt + ink, bottom: 0.8pt + ink), it)
 #show table.cell.where(y: 0): set text(weight: 700)
 #show figure.caption: set text(size.small, style: "italic")
 

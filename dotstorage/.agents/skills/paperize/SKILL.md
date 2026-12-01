@@ -23,7 +23,8 @@ Markdown in, a checked A4 pdf out. JC reads it on paper, so ink, margins and leg
 - four sizes: title 20pt (`#`), section 14pt (`##`), body 11pt (`###` bold, `####` bold italic), small 9.5pt (code, captions, footnotes)
 - footer: the current `##` section on the left, "n / N" on the right. no header
 - web links print their URL as a footnote, so the paper keeps the address
-- code: thin rule on the left, shrinks to 78% before wrapping; blocks of 30 lines or fewer never split across pages
+- tables: 0.8pt rules above and below the table, 0.5pt under the header, 0.25pt hairlines between rows
+- code: thin rule on the left, padded, with ~1.4em of space above and below. shrinks to 78% before wrapping; blocks of 30 lines or fewer never split across pages
 - headings never sit at a page bottom; `---` rules are dropped (headings already separate sections)
 - if a few lines spill onto the last page, type tightens up to 6% to save the sheet
 
