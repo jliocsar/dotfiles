@@ -1,0 +1,171 @@
+# The desktop half: fonts, GUI apps, quickshell, user services and gsettings.
+# Works on elementary (home-manager's genericLinux GPU setup) and on NixOS.
+# niri itself stays on its source build until NixOS (nixos/system.nix).
+{ self, inputs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  jc = self.packages.${system};
+  llm = inputs.llm-agents.packages.${system};
+in
+{
+  imports = [ ./options.nix ];
+
+  # was system:fonts
+  fonts.fontconfig.enable = true;
+
+  home.packages = with pkgs; [
+    # fonts
+    inter
+    ibm-plex
+    lora
+    nerd-fonts.symbols-only
+    jc.sf-pro
+
+    # was dev:*, web:* (.deb / AppImage / vendor scripts)
+    discord
+    ente-auth
+    ghostty
+    ladybird
+    obsidian
+    quickshell # was system:quickshell (private Qt 6.11 + wayland header shim)
+    zed-editor
+    llm.bb-app
+    llm.claude-desktop
+    llm.docker-sbx
+    jc.hex
+    jc.hokum
+    jc.paper
+    jc.tldraw-office
+
+    # on the laptop via apt or ~/.local, never in mise
+    blender
+    google-chrome
+    slack
+    yt-dlp
+  ];
+
+  # These two units pointed at /usr/local/bin/qs and mise's install dir; they
+  # live here now, so they follow the nix packages.
+  dotfiles.exclude = [
+    ".config/systemd/user/quickshell.service"
+    ".config/systemd/user/plannotator-inbox.service"
+  ];
+
+  systemd.user.services.quickshell = {
+    Unit = {
+      Description = "quickshell (bar + dock)";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      # The bar shells out to `claude` for the usage indicator.
+      Environment = "PATH=${config.home.profileDirectory}/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin";
+      ExecStart = lib.getExe' pkgs.quickshell "qs";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # A fresh home (a new machine, NixOS) has no inbox dir yet, and the unit's
+  # WorkingDirectory must exist before it starts.
+  systemd.user.tmpfiles.rules = [ "d %h/.plannotator/inbox 0700 - - -" ];
+
+  systemd.user.services.plannotator-inbox = {
+    Unit.Description = "Plannotator Inbox";
+    Service = {
+      Type = "exec";
+      WorkingDirectory = "%h/.plannotator/inbox";
+      # tailscale gets one publish attempt at start, so give it time to come up after boot.
+      ExecStartPre = "-/bin/sh -c 'for i in $(seq 60); do tailscale status >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'";
+      ExecStart = "${lib.getExe llm.plannotator} inbox --no-open";
+      Restart = "on-failure";
+      RestartSec = 3;
+      SuccessExitStatus = "129 130 143";
+      # The Inbox's in-app restart spawns its successor from inside this cgroup, then exits.
+      # control-group would kill the successor.
+      KillMode = "process";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  # The .deb's `systemctl --user enable hokum.service` left a wants link to
+  # /usr/lib's unit, right where home-manager enables its own. Drop only that one.
+  home.activation.dropDebHokumLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    p="$HOME/.config/systemd/user/graphical-session.target.wants/hokum.service"
+    if [[ -L "$p" && "$(readlink "$p")" == /usr/lib/systemd/user/hokum.service ]]; then
+      run rm $VERBOSE_ARG "$p"
+    fi
+  '';
+
+  # was dev:hokum's `systemctl --user enable hokum.service`
+  systemd.user.services.hokum = {
+    Unit = {
+      Description = "Hokum notification daemon";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = lib.getExe jc.hokum;
+      Restart = "on-failure";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # was system:settings. The io.elementary.* keys only matter while on Pantheon.
+  dconf.settings = {
+    "io/elementary/desktop/wingpanel/power".show-percentage = true;
+    "io/elementary/dock".icon-size = 48;
+    "io/elementary/wingpanel/keyboard" = {
+      always-show-layout = true;
+      capslock = true;
+    };
+    "io/elementary/desktop/wingpanel".scroll-to-switch-workspaces = true;
+
+    # "Prevent Sleep" on by default: no auto-suspend, no idle screensaver.
+    "org/gnome/settings-daemon/plugins/power" = {
+      sleep-inactive-ac-type = "nothing";
+      sleep-inactive-battery-type = "nothing";
+    };
+    "org/gnome/desktop/session".idle-delay = lib.hm.gvariant.mkUint32 0;
+    "org/gnome/desktop/screensaver".idle-activation-enabled = false;
+
+    "org/gnome/desktop/input-sources" = {
+      sources = [
+        (lib.hm.gvariant.mkTuple [
+          "xkb"
+          "us"
+        ])
+        (lib.hm.gvariant.mkTuple [
+          "xkb"
+          "br"
+        ])
+      ];
+      xkb-options = [ "grp:alt_shift_toggle" ];
+    };
+
+    # GTK apps draw their own cursor from this key; niri uses elementary's.
+    "org/gnome/desktop/interface".cursor-theme = "elementary";
+
+    "org/gnome/desktop/wm/keybindings" = {
+      begin-resize = [ "<Super><Shift>R" ];
+      toggle-fullscreen = [ "<Super>w" ];
+    };
+
+    # Super+End / Super+Shift+End only; Super+0 goes to the tiling WM.
+    "io/elementary/desktop/wm/keybindings" = {
+      switch-to-workspace-last = [ "<Super>End" ];
+      move-to-workspace-last = [ "<Super><Shift>End" ];
+    };
+    # The dock's Super+N launchers would steal workspace switching.
+    "io/elementary/dock/keybindings" = lib.genAttrs (map (n: "launch-dock-${toString n}") (
+      lib.range 1 9
+    )) (_: lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string);
+  };
+}

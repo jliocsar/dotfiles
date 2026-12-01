@@ -1,0 +1,29 @@
+# Every change to the flake: evaluate all of it (home, NixOS, devshell) and
+# build the packages this repo defines. The big closures (the full home, the
+# NixOS system) aren't built here: they don't fit a free runner's disk.
+name: nix
+
+on:
+  pull_request:
+    paths: [flake.nix, flake.lock, 'nix/**', dotfiles, .github/workflows/nix.yml]
+  push:
+    branches: [main]
+    paths: [flake.nix, flake.lock, 'nix/**', dotfiles, .github/workflows/nix.yml]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Evaluate everything
+        run: nix flake check --no-build --all-systems
+      - name: Build this repo's packages
+        run: |
+          nix eval --json .#packages.x86_64-linux --apply builtins.attrNames \
+            | jq -r '.[] | ".#" + .' \
+            | xargs nix build --no-link -L
