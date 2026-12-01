@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#MISE description="Install or update terminal-browser (zenbu-labs), a browser inside the terminal"
+#MISE dir="/tmp"
+set -euo pipefail
+
+# Its GitHub releases are tagged pixel-v*, not the app's version, so mise can't track it as a tool: the vendor
+# installer is the source of truth. It names the latest stable in its VERSION= line, checks the tarball's sha256,
+# swaps ~/.local/share/terminal-browser/app and writes the ~/.local/bin/terminal-browser wrapper. No sudo.
+# TERMINAL_BROWSER_SKIP_SETUP: `terminal-browser setup` installs agent skills and edits terminal configs, which
+# live in these dotfiles. Run it by hand when wanted.
+# The installer stops a running terminal-browser (pkill) before the swap.
+
+installer=$(mktemp)
+trap 'rm -f "$installer"' EXIT
+curl -fsSL https://terminal-browser.sh/install -o "$installer"
+
+latest=$(sed -nE 's/^VERSION="(v[^"]+)"$/\1/p' "$installer")
+if [[ -z "$latest" ]]; then
+  echo "[dev] terminal-browser: no VERSION= line in the installer, not installing" >&2
+  exit 1
+fi
+installed=$(cat "$HOME/.local/share/terminal-browser/app/VERSION" 2>/dev/null || true)
+installed=${installed:+v${installed#v}}
+
+if [[ "$installed" == "$latest" ]]; then
+  echo "[dev] terminal-browser $latest already installed"
+  exit 0
+fi
+
+echo "[dev] Installing terminal-browser $latest${installed:+ (was $installed)}"
+TERMINAL_BROWSER_SKIP_SETUP=1 bash "$installer"
