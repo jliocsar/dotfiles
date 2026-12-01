@@ -8,7 +8,10 @@ set -euo pipefail
 # renames it over ~/.local/bin/wyrm: a running wyrm keeps its old inode, so nothing restarts.
 # The VM builds in its own detached worktree (~/workspace/wyrm-release), so the agents' checkout and branches stay
 # as they are; it shares their target dir, so a rebuild is warm. The crew builds there too: ~/tmp/wyrm-build.lock
-# keeps it one build at a time, and the binary is copied out while the lock is held.
+# keeps it one build at a time, and the binary is copied out while the lock is held. Worktrees at the same paths
+# inside the repo share cargo's artifact names, and cargo judges freshness by mtime: a checkout older than the last
+# build would "finish" at once and hand over the previous worktree's binary. So every crate file is touched first,
+# and the task stops unless cargo really compiled wyrm.
 # zig's linker doesn't search nix store paths: RUSTFLAGS points it at libxkbcommon's.
 # Needs ~/Projects/wyrm here (install.sh, desktop entry). WYRM_BUILD_HOST picks another VM.
 
@@ -31,8 +34,16 @@ echo "[dev] wyrm: at $(git log -1 --format='%h %s')"
 mkdir -p ~/tmp
 exec 9>~/tmp/wyrm-build.lock
 flock 9
+find crates -type f -exec touch {} +
+log=$(mktemp)
 RUSTFLAGS="-L native=$(pkg-config --variable=libdir xkbcommon)" CARGO_TARGET_DIR="$src/target" \
-  nice -n 10 mise exec -- cargo zigbuild --release --locked -p wyrm --target x86_64-unknown-linux-gnu.2.39
+  nice -n 10 mise exec -- cargo zigbuild --release --locked -p wyrm --target x86_64-unknown-linux-gnu.2.39 2>&1 | tee "$log"
+if ! grep -q 'Compiling wyrm v' "$log"; then
+  rm -f "$log"
+  echo "[dev] wyrm: cargo didn't recompile wyrm, so the binary may be another worktree's; not installing" >&2
+  exit 1
+fi
+rm -f "$log"
 cp "$src/target/x86_64-unknown-linux-gnu/release/wyrm" ~/tmp/wyrm-release
 EOF
 
