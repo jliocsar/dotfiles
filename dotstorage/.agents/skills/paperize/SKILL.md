@@ -34,6 +34,8 @@ Markdown in, a checked A4 pdf out. JC reads it on paper, so ink, margins and leg
 - ```mermaid fences become vector diagrams drawn at the column width, with labels ≥ 8pt. add `accTitle: …` inside the fence to get a caption. if a diagram is too big to stay readable, the output warns you: split it
 - your own typst helpers: `--scope helpers.typ` makes every definition in that file callable from raw-typst blocks, e.g. `<!--raw-typst #week(3, ("Read ch. 2",))-->`
 - raw typst passes through html comments, e.g. `<!--raw-typst #pagebreak()-->` or `<!--raw-typst #outline(depth: 2)-->` for a table of contents. for a book: title, outline, then a pagebreak before each chapter
+- a cover page: build it in raw typst with `page(footer: none)[…]` and call `#paperize-cover()` on it. The page-number check skips marked pages
+- code prints without ligatures (`>=` stays `>=`)
 - no emoji: the check flags any glyph that falls back to another font
 - keep code lines under ~90 characters; past that they shrink, then wrap
 

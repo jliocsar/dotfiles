@@ -38,7 +38,8 @@
 
 // code: mono, no fill, no syntax colors; a thin rule on the left marks a block
 #set raw(theme: none)
-#show raw: set text(font: mono, size: size.small * squeeze, fill: ink)
+// no ligatures in code: print the characters a reader would type (>= not ⩾, => not ⇒)
+#show raw: set text(font: mono, size: size.small * squeeze, fill: ink, ligatures: false, discretionary-ligatures: false, features: (calt: 0))
 #show raw.where(block: true): it => block(breakable: it.lines.len() > 30, width: 100%, stroke: (left: 0.6pt + ink), inset: (left: 9pt, y: 3pt), fit-code(it))
 
 #set table(stroke: (_, y) => (top: if y <= 1 { 0.6pt + ink } else { 0.3pt + ink }, bottom: 0.6pt + ink), inset: (x: 4pt, y: 4.5pt))

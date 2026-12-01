@@ -60,10 +60,13 @@
 #let scope-file = sys.inputs.at("scope", default: none)
 #let helpers = if scope-file != none { import scope-file as module; dictionary(module) } else { (:) }
 
+// a cover (or any page without a footer): put #paperize-cover() on it and the page-number check skips it
+#let paperize-cover() = context [#metadata(here().page()) <paperize-cover>]
+
 #let body(..args) = cmarker.render(
   source,
   // markdown "---" breaks: headings already separate sections on paper
-  scope: (image: md-image, rule: () => v(2pt)) + helpers,
+  scope: (image: md-image, rule: () => v(2pt), paperize-cover: paperize-cover) + helpers,
   ..args,
 )
 

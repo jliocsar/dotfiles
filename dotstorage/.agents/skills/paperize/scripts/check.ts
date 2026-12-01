@@ -234,9 +234,12 @@ const bare = `${work}/bare.pdf`;
   );
 
   // 8. page numbers on every page
+  // pages marked with paperize-cover() (a cover, a full-page plate) carry no number on purpose
+  const covers: number[] = JSON.parse(await $`typst query --root ${root} ${inputs} ${typ} "<paperize-cover>" --field value`.text());
   const unnumbered: number[] = [];
 
   for (let page = 1; page <= pages; page++) {
+    if (covers.includes(page)) continue;
     const pageText = await $`pdftotext -f ${page} -l ${page} ${pdf} -`.text();
     const numbered = new RegExp(`\\b${page}\\s*/\\s*${pages}\\b`).test(pageText);
 
@@ -246,7 +249,7 @@ const bare = `${work}/bare.pdf`;
   add(
     "page numbers",
     unnumbered.length === 0,
-    unnumbered.length ? `missing on p${unnumbered.join(",")}` : `"n / ${pages}" on every page`,
+    unnumbered.length ? `missing on p${unnumbered.join(",")}` : `"n / ${pages}" on every page${covers.length ? ` but the cover${covers.length > 1 ? "s" : ""} (p${covers.join(",")})` : ""}`,
   );
 
   // 8b. color: how many pixels carry visible color (40dpi render)
