@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#MISE description="Build wyrm's main on the personal Agent VM and install that binary here"
+#MISE dir="/tmp"
+set -euo pipefail
+
+# wyrm builds don't run on the laptop anymore. The personal Agent VM builds origin/main for glibc 2.39 (this
+# laptop's Ubuntu 24.04) with cargo-zigbuild, then the binary comes back and wyrm's own tools/install.sh --no-build
+# renames it over ~/.local/bin/wyrm: a running wyrm keeps its old inode, so nothing restarts.
+# The VM builds in its own detached worktree (~/workspace/wyrm-release), so the agents' checkout and branches stay
+# as they are; it shares their target dir, so a rebuild is warm.
+# zig's linker doesn't search nix store paths: RUSTFLAGS points it at libxkbcommon's.
+# Needs ~/Projects/wyrm here (install.sh, desktop entry). WYRM_BUILD_HOST picks another VM.
+
+host=${WYRM_BUILD_HOST:-jc-agent-vm-personal.exe.xyz}
+repo="$HOME/Projects/wyrm"
+triple=x86_64-unknown-linux-gnu
+
+[[ -x "$repo/tools/install.sh" ]] || { echo "[dev] wyrm: no $repo/tools/install.sh" >&2; exit 1; }
+
+echo "[dev] wyrm: building origin/main on $host"
+ssh -o BatchMode=yes "$host" bash -s <<'EOF'
+set -euo pipefail
+src=~/workspace/jliocsar/wyrm
+wt=~/workspace/wyrm-release
+git -C "$src" fetch -q origin main
+[[ -d "$wt" ]] || git -C "$src" worktree add -q --detach "$wt" origin/main
+git -C "$wt" checkout -q --detach origin/main
+cd "$wt"
+mise trust -q
+echo "[dev] wyrm: at $(git log -1 --format='%h %s')"
+RUSTFLAGS="-L native=$(pkg-config --variable=libdir xkbcommon)" CARGO_TARGET_DIR="$src/target" \
+  nice -n 10 mise exec -- cargo zigbuild --release --locked -p wyrm --target x86_64-unknown-linux-gnu.2.39
+EOF
+
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+mkdir -p "$out/release"
+scp -q "$host:workspace/jliocsar/wyrm/target/$triple/release/wyrm" "$out/release/wyrm"
+
+glibc=$(objdump -T "$out/release/wyrm" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+if [[ "$(printf '%s\n' "$glibc" GLIBC_2.39 | sort -V | tail -1)" != GLIBC_2.39 ]]; then
+  echo "[dev] wyrm: binary needs $glibc, this laptop has 2.39; not installing" >&2
+  exit 1
+fi
+if ldd "$out/release/wyrm" | grep -q 'not found'; then
+  ldd "$out/release/wyrm" | grep 'not found' >&2
+  echo "[dev] wyrm: missing libraries, not installing" >&2
+  exit 1
+fi
+
+CARGO_TARGET_DIR="$out" "$repo/tools/install.sh" --no-build
