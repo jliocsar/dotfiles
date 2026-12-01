@@ -25,6 +25,20 @@ Singleton {
             `--unit=${unitName(name)}`, `--working-directory=${cwd || Quickshell.env("HOME")}`, "--"].concat(Array.from(command, String)));
     }
 
+    // A captain's Plannotator Inbox thread, by its name (Flint's "captain", Steel's "steel"). Ids aren't fixed
+    // until the captain posts there, so look it up at click time; no thread yet opens the Inbox itself. The Inbox's
+    // port can change: inbox.json has it.
+    function inboxThread(name: string): void {
+        Quickshell.execDetached(["sh", "-c", `
+            dir="$HOME/.plannotator/inbox"
+            url=$(jq -r '.url // empty' "$dir/inbox.json" 2>/dev/null)
+            [ -n "$url" ] || url=http://localhost:38407/
+            id=$(cat "$dir"/projects/*/messages.jsonl 2>/dev/null \\
+                | jq -r --arg name "$1" 'select(.kind == "message" and .record.thread_name == $name) | .record.thread_id' 2>/dev/null | tail -1)
+            exec xdg-open "$url\${id:+#thread=$id}"
+        `, "sh", name]);
+    }
+
     // a DesktopEntry or one of its actions. a terminal app keeps execute(): it needs the terminal wrapper
     function app(entry: var): void {
         if (!entry) return;

@@ -40,6 +40,11 @@ Singleton {
     function setOn(value) {
         Quickshell.execDetached([root.script, value ? "on" : "off"]);
     }
+    // Voice with one captain on or off (the popups' Voice switches): on talks to that captain, starting voice if it's
+    // off and only switching who JC talks to if it's on; off ends voice.
+    function talk(who, value) {
+        Quickshell.execDetached(value ? [root.script, "on", "--to", who] : [root.script, "off"]);
+    }
     function toggle() {
         setOn(!root.on);
     }

@@ -202,6 +202,89 @@ PanelWindow {
                         steelPopup.visible = false;
                     }
                 }
+
+                // Voice with Steel, the same two-sided switch as Flint's popup (JC 11-30: "it still needs a live
+                // button in its quick shell thingy just like you have"). Live = JC's words go to Steel; amber while it
+                // starts up or waits on Steel's answer, red when it listens.
+                Item {
+                    id: steelVoiceRow
+                    width: parent.width
+                    height: 38
+                    readonly property bool live: VoiceMode.on && VoiceMode.owner === "steel"
+                    readonly property var options: [
+                        { value: false, label: "off", glyph: "\u{f036d}" }, // md-microphone_off
+                        { value: true, label: "live", glyph: "\u{f036c}" }   // md-microphone
+                    ]
+
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Voice"
+                        color: Theme.muted
+                    }
+
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: steelVoiceChoices.implicitWidth + 4
+                        height: 28
+                        radius: 7
+                        color: Theme.panelAlt
+
+                        Row {
+                            id: steelVoiceChoices
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: steelVoiceRow.options
+
+                                Rectangle {
+                                    id: steelVoiceChip
+                                    required property var modelData
+                                    readonly property bool isCurrent: modelData.value === steelVoiceRow.live
+                                    width: 74
+                                    height: 24
+                                    radius: 6
+                                    color: isCurrent ? Theme.selection : steelVoiceMouse.containsMouse ? Theme.hover : "transparent"
+                                    border.width: isCurrent ? 1 : 0
+                                    border.color: Theme.border
+                                    Behavior on color { ColorAnimation { duration: 80 } }
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Icon {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: steelVoiceChip.modelData.glyph
+                                            font.pixelSize: 12
+                                            color: !steelVoiceChip.isCurrent ? Theme.muted
+                                                 : !steelVoiceChip.modelData.value ? Theme.cyan
+                                                 : VoiceMode.busy ? Theme.yellow : Theme.red
+                                        }
+
+                                        Label {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: steelVoiceChip.modelData.label
+                                            font.pixelSize: Theme.fontSizeSmall + 1
+                                            color: steelVoiceChip.isCurrent ? Theme.fgStrong : steelVoiceMouse.containsMouse ? Theme.fg : Theme.muted
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: steelVoiceMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: steelVoiceChip.isCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                        onClicked: if (!steelVoiceChip.isCurrent) VoiceMode.talk("steel", steelVoiceChip.modelData.value)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

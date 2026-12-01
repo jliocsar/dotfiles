@@ -41,17 +41,9 @@ Singleton {
         Quickshell.execDetached(root.talking || root.speaking ? [voice, "off"] : [voice, "on", "--to", "steel"]);
     }
 
-    // Steel's inbox thread is the one named "steel" (its CLAUDE.md). Its id isn't fixed until Steel posts there, so
-    // look it up at click time; no thread yet opens the Inbox itself. The Inbox's port can change: inbox.json has it.
+    // Steel's inbox thread is the one named "steel" (its CLAUDE.md).
     function openThread() {
-        Quickshell.execDetached(["sh", "-c", `
-            dir="$HOME/.plannotator/inbox"
-            url=$(jq -r '.url // empty' "$dir/inbox.json" 2>/dev/null)
-            [ -n "$url" ] || url=http://localhost:38407/
-            id=$(cat "$dir"/projects/*/messages.jsonl 2>/dev/null \\
-                | jq -r 'select(.kind == "message" and .record.thread_name == "steel") | .record.thread_id' 2>/dev/null | tail -1)
-            exec xdg-open "$url\${id:+#thread=$id}"
-        `]);
+        Launch.inboxThread("steel");
     }
 
     Process {
