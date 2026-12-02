@@ -84,6 +84,13 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
+  # niri and every user unit get their PATH from systemd's user environment, which has no nix:
+  # keybinds (hex dictation), launcher entries with bare names and services wouldn't find nix's binaries.
+  # environment.d is read at login, so this lands on the next login after a switch.
+  xdg.configFile."environment.d/20-nix-path.conf".text = ''
+    PATH=$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:$PATH
+  '';
+
   # A fresh home (a new machine, NixOS) has no inbox dir yet, and the unit's
   # WorkingDirectory must exist before it starts.
   systemd.user.tmpfiles.rules = [ "d %h/.plannotator/inbox 0700 - - -" ];

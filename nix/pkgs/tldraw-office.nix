@@ -17,9 +17,10 @@ appimageTools.wrapType2 {
   inherit pname version src;
 
   extraInstallCommands = ''
+    # Named like the .deb's entry (tldraw-offline.desktop): mimeapps.list's tldraw-offline:// handler names it.
     for d in ${extracted}/*.desktop; do
-      install -Dm644 "$d" $out/share/applications/tldraw-office.desktop
-      substituteInPlace $out/share/applications/tldraw-office.desktop \
+      install -Dm644 "$d" $out/share/applications/tldraw-offline.desktop
+      substituteInPlace $out/share/applications/tldraw-offline.desktop \
         --replace-quiet 'Exec=AppRun' "Exec=$out/bin/tldraw-office"
       break
     done

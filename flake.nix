@@ -41,28 +41,59 @@
       mkHome =
         {
           username,
+          base ? [ self.homeModules.default ],
           modules ? [ ],
         }:
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
-          modules = [
-            self.homeModules.default
-            {
-              home.username = username;
-              home.homeDirectory = "/home/${username}";
-              home.stateVersion = "26.05";
-              targets.genericLinux.enable = true;
-              # nixos-unstable runs a release ahead of home-manager master; expected.
-              home.enableNixpkgsReleaseCheck = false;
-              # ~/.config/nix/nix.conf: the daily timer (and any plain nix
-              # command) uses numtide's cache without --accept-flake-config.
-              # Works because the user is in the daemon's trusted-users.
-              nix.package = pkgs.nix;
-              nix.settings = import ./nix/caches.nix;
-            }
-          ]
-          ++ modules;
+          modules =
+            base
+            ++ [
+              {
+                home.username = username;
+                home.homeDirectory = "/home/${username}";
+                home.stateVersion = "26.05";
+                targets.genericLinux.enable = true;
+                # nixos-unstable runs a release ahead of home-manager master; expected.
+                home.enableNixpkgsReleaseCheck = false;
+                # ~/.config/nix/nix.conf: the daily timer (and any plain nix
+                # command) uses numtide's cache without --accept-flake-config.
+                # Works because the user is in the daemon's trusted-users.
+                nix.package = pkgs.nix;
+                nix.settings = import ./nix/caches.nix;
+              }
+            ]
+            ++ modules;
         };
+
+      # The switch in stages: each adds a group to the one before, the last stage is the full config.
+      # No `update` module in them, so the daily timer can't jump a stage to the full config.
+      #   jliocsar@laptop-1 / nixtest-1   cli shell git links
+      #   jliocsar@laptop-2 / nixtest-2   + langs
+      #   jliocsar@laptop-3 / nixtest-3   + agents
+      stages =
+        let
+          one = with self.homeModules; [
+            cli
+            shell
+            git
+            links
+          ];
+          two = one ++ [ self.homeModules.langs ];
+        in
+        {
+          "1" = one;
+          "2" = two;
+          "3" = two ++ [ self.homeModules.agents ];
+        };
+      staged =
+        username: prefix:
+        lib.mapAttrs' (
+          n: base:
+          lib.nameValuePair "${prefix}${n}" (mkHome {
+            inherit username base;
+          })
+        ) stages;
     in
     {
       homeModules = {
@@ -92,13 +123,17 @@
       nixosModules.system = ./nix/nixos/system.nix;
 
       # The laptop today: elementary OS + standalone home-manager.
-      homeConfigurations."jliocsar@laptop" = mkHome {
-        username = "jliocsar";
-        # Pulls what's pushed to main once a day (the lock bump lands at 06:17 UTC).
-        modules = [ { dotfiles.autoUpdate.enable = true; } ];
-      };
-      # A throwaway user for the full-home test (lab VM, or a test user on the laptop).
-      homeConfigurations.nixtest = mkHome { username = "nixtest"; };
+      homeConfigurations = {
+        "jliocsar@laptop" = mkHome {
+          username = "jliocsar";
+          # Pulls what's pushed to main once a day (the lock bump lands at 06:17 UTC).
+          modules = [ { dotfiles.autoUpdate.enable = true; } ];
+        };
+        # A throwaway user for the full-home test (lab VM, or a test user on the laptop).
+        nixtest = mkHome { username = "nixtest"; };
+      }
+      // staged "jliocsar" "jliocsar@laptop-"
+      // staged "nixtest" "nixtest-";
 
       # The laptop after the NixOS install. Built by `nix flake check`, never applied yet.
       nixosConfigurations.laptop = lib.nixosSystem {

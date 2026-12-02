@@ -69,6 +69,8 @@
 .config/rex/ios-themes.toml
 .config/systemd/user/rex-theme-hook.service
 .local/bin/rex-theme-hook
+# the theme switcher the hook (and quickshell) call; was only a hand-made link
+.local/bin/theme
 # Rex: its config (resume rules; rex reads it at start)
 .config/rex/init.lua
 
