@@ -102,7 +102,7 @@ in
       WorkingDirectory = "%h/.plannotator/inbox";
       # tailscale gets one publish attempt at start, so give it time to come up after boot.
       ExecStartPre = "-/bin/sh -c 'for i in $(seq 60); do tailscale status >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'";
-      ExecStart = "${lib.getExe llm.plannotator} inbox --no-open";
+      ExecStart = "${lib.getExe jc.plannotator} inbox --no-open";
       Restart = "on-failure";
       RestartSec = 3;
       SuccessExitStatus = "129 130 143";

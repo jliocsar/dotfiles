@@ -1,8 +1,10 @@
 # Coding-agent CLIs, from numtide's llm-agents.nix (bumped daily, cached).
-{ inputs, ... }:
+{ self, inputs, ... }:
 { pkgs, ... }:
 let
-  llm = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  system = pkgs.stdenv.hostPlatform.system;
+  llm = inputs.llm-agents.packages.${system};
+  jc = self.packages.${system};
 in
 {
   home.packages = with llm; [
@@ -14,7 +16,7 @@ in
     herdr
     hunk # was npm:hunkdiff
     pi
-    plannotator
+    jc.plannotator # the release binary, pinned with the Agent VMs' (nix/pkgs/plannotator.nix)
     sandbox-runtime # `srt`
     terminal-browser # was dev:terminal-browser
   ];

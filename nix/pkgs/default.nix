@@ -6,6 +6,7 @@ in
 {
   mermaid-ascii = pkgs.callPackage ./mermaid-ascii.nix { };
   nub = pkgs.callPackage ./nub.nix { };
+  plannotator = pkgs.callPackage ./plannotator.nix { };
   tigris = pkgs.callPackage ./tigris.nix { };
 
   # desktop
