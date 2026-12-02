@@ -19,6 +19,22 @@ in
   # was system:fonts
   fonts.fontconfig.enable = true;
 
+  # Undo elementary's system-wide bitmap rejection (70-no-bitmaps-except-emoji) so Cozette and GohuFont load:
+  # nixpkgs ships them as bitmaps. Was a hand-made file on the laptop, in no repo.
+  xdg.configFile."fontconfig/conf.d/70-yes-bitmaps.conf".text = ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+    <fontconfig>
+      <selectfont>
+        <acceptfont>
+          <pattern>
+            <patelt name="scalable"><bool>false</bool></patelt>
+          </pattern>
+        </acceptfont>
+      </selectfont>
+    </fontconfig>
+  '';
+
   home.packages = with pkgs; [
     # fonts
     inter
