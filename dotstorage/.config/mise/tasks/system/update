@@ -32,10 +32,11 @@ set -uo pipefail
 #   dev:terminal-browser vendor installer, checked nix: no, not in nixpkgs (a fetchurl of its tarball would do)
 #   system:fonts        missing fonts + fc-cache    nix: yes, home-manager fonts (SF Pro needs a fetchurl)
 #   dev:claude-plugins  MCPs, plugins, skills       nix: maybe, home-manager programs.claude-code (as on the VMs)
+#   dev:plannotator-link links new Agent VMs' Inboxes here, one way (no sudo; never logs the link code)
 #   system:niri         --builds, pinned tag        nix: yes, nixpkgs niri (needs non-nixos-gpu-setup)
 #   system:quickshell   --builds, pinned Qt         nix: yes, nixpkgs quickshell (brings its own Qt)
 
-tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-office dev:bb dev:paper dev:amp dev:terminal-browser system:fonts dev:claude-plugins)
+tasks=(dev:hokum dev:hex dev:obsidian dev:zed web:discord dev:ghostty dev:ente-auth dev:tldraw-office dev:bb dev:paper dev:amp dev:terminal-browser system:fonts dev:claude-plugins dev:plannotator-link)
 builds=0
 [[ "${usage_builds:-}" == true ]] && builds=1
 for arg in "$@"; do [[ "$arg" == --builds ]] && builds=1; done

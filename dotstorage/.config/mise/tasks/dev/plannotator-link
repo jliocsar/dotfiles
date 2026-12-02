@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#MISE description="Link every Agent VM's Plannotator Inbox to this one (one way: their threads show here)"
+#MISE dir="/tmp"
+set -euo pipefail
+
+# Agent VMs (jliocsar/agents-machines, exe.dev tag agent-vm) each run their own Inbox on the tailnet. This links
+# the ones this Inbox doesn't know yet, one way: this laptop shows their threads; a VM keeps only the token that
+# lets this laptop into its own Inbox and can't read or answer the laptop's threads.
+# The VM makes a one-time code (`link --offer`), it comes back over ssh into a variable and goes straight to
+# `plannotator inbox link`. It is never printed, logged or written: the six digits the offer also prints are
+# dropped on the VM. (plannotator takes the code only as an argument, so it's in that process's argv for a moment.)
+# A VM that's down, has no Inbox yet or fails is skipped with a line; the next run tries again. system:update runs it.
+
+command -v plannotator >/dev/null || { echo "[dev] plannotator-link: no plannotator here" >&2; exit 1; }
+here=$(plannotator inbox link --list)
+login=$(tailscale status --json | jq -r '.Self.UserID as $u | .User[($u | tostring)].LoginName // empty')
+[[ -n "$login" ]] || { echo "[dev] plannotator-link: no tailscale login here" >&2; exit 1; }
+
+# Runs on the VM (bash -s), after `read -r login`.
+allow='set -euo pipefail
+cfg=~/.plannotator/config.json
+mkdir -p ~/.plannotator
+[[ -f "$cfg" ]] || echo "{}" > "$cfg"
+if ! jq -e --arg l "$login" "(.inboxTailscaleAllow // []) | index(\$l)" "$cfg" >/dev/null; then
+  tmp=$(mktemp "$cfg.XXXXXX")
+  jq --arg l "$login" ".inboxTailscaleAllow = ((.inboxTailscaleAllow // []) + [\$l] | unique)" "$cfg" > "$tmp"
+  mv "$tmp" "$cfg"
+  systemctl --user restart plannotator-inbox.service
+fi
+for _ in $(seq 30); do
+  url=$(tailscale serve status 2>/dev/null | awk "/^https:.*:8[0-9]+ / {print \$1; exit}")
+  if [[ -n "$url" ]]; then
+    # Its HTTPS cert is made on the first request, which can outlast the link'"'"'s timeout: ask once first.
+    curl -s -m 90 -o /dev/null "$url" || true
+    exit 0
+  fi
+  sleep 1
+done
+echo "its Inbox did not publish on the tailnet: journalctl --user -u plannotator-inbox" >&2
+exit 1'
+
+mapfile -t vms < <(ssh -o BatchMode=yes exe.dev ls --json |
+  jq -r '.vms[] | select(.status == "running" and ((.tags // []) | index("agent-vm"))) | .ssh_dest')
+
+for vm in "${vms[@]}"; do
+  name=${vm%%.*}
+  id=$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$vm" \
+    'command -v plannotator >/dev/null && plannotator inbox link --list 2>/dev/null | awk "/this computer/ {print \$2; exit}"' \
+    2>/dev/null || true)
+  if [[ -z "$id" ]]; then
+    echo "[dev] plannotator-link: $name has no Inbox yet, skipped"
+    continue
+  fi
+  if grep -qF "$id" <<<"$here"; then
+    echo "[dev] plannotator-link: $name already linked"
+    continue
+  fi
+  # A tagged tailscale device has no owner: its Inbox publishes only for the logins config.json's
+  # inboxTailscaleAllow names. The login (an email) comes from this laptop's tailscale, over stdin: it stays out of
+  # the repos. The script's first line reads the line after it, the login, then the Inbox restarts if it changed.
+  printf '%s\n%s\n%s\n' 'read -r login' "$login" "$allow" | ssh -o BatchMode=yes "$vm" bash -s ||
+    { echo "[dev] plannotator-link: $name: couldn't set inboxTailscaleAllow, skipped" >&2; continue; }
+  # On the VM: stdout is the code; of stderr, only lines without a code come back.
+  code=$(ssh -o BatchMode=yes "$vm" bash -s <<'EOF'
+plannotator inbox link --offer --tailscale 2> >(grep -v -e 'Six digits' -e 'On the other machine' -e 'the code below' >&2)
+EOF
+) || code=""
+  if [[ -z "$code" ]]; then
+    echo "[dev] plannotator-link: $name made no code, skipped" >&2
+    continue
+  fi
+  if plannotator inbox link "$code" --one-way; then
+    :
+  else
+    echo "[dev] plannotator-link: linking $name failed" >&2
+  fi
+  unset code
+done
