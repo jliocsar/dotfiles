@@ -24,7 +24,8 @@ while IFS=$'\t' read -r name cmd args; do
     missing=$((missing + 1))
     continue
   fi
-  if [[ "$path" != /nix/store/* ]]; then
+  # ~/.nix-profile/bin and /etc/profiles/per-user/*/bin are symlinks into the store.
+  if [[ "$(readlink -f "$path")" != /nix/store/* ]]; then
     printf '%-28s %-8s %-22s %s\n' "$name" NOT-NIX "$path" "$want"
     missing=$((missing + 1))
     continue
