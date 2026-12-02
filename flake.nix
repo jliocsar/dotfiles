@@ -131,6 +131,14 @@
         };
         # A throwaway user for the full-home test (lab VM, or a test user on the laptop).
         nixtest = mkHome { username = "nixtest"; };
+        # The desktop half alone, for a test user on a disk that can't hold the full home at once.
+        nixtest-desktop = mkHome {
+          username = "nixtest";
+          base = with self.homeModules; [
+            links
+            desktop
+          ];
+        };
       }
       // staged "jliocsar" "jliocsar@laptop-"
       // staged "nixtest" "nixtest-";
