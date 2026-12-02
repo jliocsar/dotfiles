@@ -106,6 +106,8 @@ in
   xdg.configFile."environment.d/20-nix-path.conf".text = ''
     PATH=$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:$PATH
   '';
+  # Java GUIs (TLA+ toolbox, ...) draw blank under a non-reparenting WM like niri without it. Was a hand-made file.
+  xdg.configFile."environment.d/java-awt.conf".text = "_JAVA_AWT_WM_NONREPARENTING=1\n";
 
   # A fresh home (a new machine, NixOS) has no inbox dir yet, and the unit's
   # WorkingDirectory must exist before it starts.
