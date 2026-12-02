@@ -52,3 +52,17 @@ xclip	xclip	-version
 xsel	xsel	--version
 lua5.4	lua	-v
 libsixel	img2sixel	--version
+act	act	--version
+ast-grep	ast-grep	--version
+cargo-deny	cargo-deny	--version
+cargo-machete	cargo-machete	--version
+dua	dua	--version
+hyperfine	hyperfine	--version
+just	just	--version
+lazygit	lazygit	--version
+rsign2	rsign	--version
+sprite	sprite	--version
+stripe-cli	stripe	version
+typst	typst	--version
+yek	yek	--version
+droid	droid	--version

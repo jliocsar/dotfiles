@@ -10,10 +10,12 @@ in
     amp
     claude-code
     codex
+    droid # was ~/.local/bin (Factory)
     herdr
     hunk # was npm:hunkdiff
     pi
     plannotator
     sandbox-runtime # `srt`
+    terminal-browser # was dev:terminal-browser
   ];
 }

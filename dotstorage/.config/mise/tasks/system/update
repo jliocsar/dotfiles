@@ -13,7 +13,7 @@ set -uo pipefail
 # they differ, or re-installs the same thing. A failing task doesn't stop the rest. Nothing here restarts
 # quickshell, voiced or rex.service. Log: ~/.cache/update-system/<timestamp>.log, summary at the end.
 #
-# Not here, `update`'s apt upgrade already covers them (apt repos): dev:claude-desktop, dev:rex, dev:sbx,
+# Not here, `update`'s apt upgrade already covers them (apt repos): dev:rex,
 # web:ladybird, dev:docker, dev:tailscale. Not updates: base:*, term:*, system:settings,
 # system:inotify, system:ssh-server, system:pantheon.
 #
