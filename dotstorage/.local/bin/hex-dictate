@@ -13,8 +13,8 @@
 # transcript as dictated, so a dictation is never lost.
 set -uo pipefail
 
-# niri's PATH has no mise.
-export PATH="$HOME/.local/share/mise/shims:$PATH"
+# niri's PATH has no mise, and no nix before the switch's environment.d.
+export PATH="$HOME/.nix-profile/bin:$HOME/.local/share/mise/shims:$PATH"
 
 timeout_seconds="${HEX_DICTATE_TIMEOUT:-90}"
 modes_file="${HEX_DICTATE_MODES:-${XDG_CONFIG_HOME:-$HOME/.config}/hex-dictate/modes.json}"

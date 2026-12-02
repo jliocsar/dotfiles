@@ -1,4 +1,7 @@
 # Sourced from ~/.zshrc. Everything custom lives here.
+# home-manager's session variables (ZSH_CACHE_DIR, ...), once nix's home is switched on; until then the file
+# doesn't exist and this does nothing.
+[[ -r "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ]] && source "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
 # Env
 export ZSH="$HOME/.oh-my-zsh"
 export EDITOR="nvim"
