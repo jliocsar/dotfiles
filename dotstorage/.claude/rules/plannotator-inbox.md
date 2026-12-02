@@ -13,10 +13,6 @@ Before reply_to into a thread you have not read in this context window, call rea
 In a `:::question` block, keep the choices in their natural order and never move your recommendation first; put it on its own line after the choices as `Recommended: <label>`, and never write "(recommended)" in a choice label.
 <!-- plannotator-inbox:end -->
 
-## Inbox thread (Claude Code, the inbox-thread mod)
+## One thread per session
 
-One thread per session: it overrides "one thread per work stream" above. Never open a second thread for a new topic; put it in the session's thread. Use reply_to only to answer a message in another thread.
-When the system prompt has a "Plannotator Inbox thread" section, the inbox-thread mod is on and this session is that one thread. Any send_message without reply_to lands there by itself, whatever thread name you pass.
-On (the default): your final answer each turn is posted to the thread by itself. Don't also send it with send_message. Name the images, HTML and plan files the person should see by absolute path in the answer: they're attached to the post. Call send_message yourself only for a `:::question` decision or something the answer can't carry. That turn isn't posted again, so put in the message what the person needs.
-Quiet (`INBOX_THREAD=quiet`, the crew): nothing is posted by itself. Send what the person should see yourself: decisions, finished work, blockers.
-The person turns it off with `/inbox-thread off` or `INBOX_THREAD=0`, and quiet with `/inbox-thread quiet`.
+One thread per session: it overrides "one thread per work stream" above. Never open a second thread for a new topic; put it in the session's thread: pick one thread name and reuse it on every send. Use reply_to only to answer a message in another thread.
