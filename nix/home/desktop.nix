@@ -35,9 +35,9 @@ in
     obsidian
     quickshell # was system:quickshell (private Qt 6.11 + wayland header shim)
     zed-editor
-    llm.bb-app
     llm.claude-desktop
     llm.docker-sbx
+    jc.bb # the AppImage (dev:bb); llm-agents' bb-app is only the web server
     jc.hex
     jc.hokum
     jc.paper
@@ -103,6 +103,29 @@ in
       run rm $VERBOSE_ARG "$p"
     fi
   '';
+
+  # The hex .deb's own unit (/usr/lib/systemd/user/hex.service): the `hex` app needs it running.
+  # Same name, so this one takes its place.
+  systemd.user.services.hex = {
+    Unit = {
+      Description = "Hex background dictation";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 60;
+      StartLimitBurst = 5;
+    };
+    Service = {
+      Type = "notify";
+      NotifyAccess = "main";
+      ExecStart = "${lib.getExe jc.hex} service";
+      EnvironmentFile = "-%h/.local/share/hex/session.env";
+      Restart = "on-failure";
+      RestartSec = 3;
+      TimeoutStopSec = 30;
+      UMask = "0077";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   # was dev:hokum's `systemctl --user enable hokum.service`
   systemd.user.services.hokum = {

@@ -9,6 +9,7 @@ in
   tigris = pkgs.callPackage ./tigris.nix { };
 
   # desktop
+  bb = pkgs.callPackage ./bb.nix { };
   hex = pkgs.callPackage ./anomaly.nix {
     pname = "hex";
     version = "3.5.2";
