@@ -26,6 +26,18 @@ in
     lora
     nerd-fonts.symbols-only
     jc.sf-pro
+    # the rest of ~/.fonts that nixpkgs has (JC 12-02); Space Mono, Charter and the display fonts stay as files
+    ioskeley-mono.standard # the monospace font ("Ioskeley Mono", with ligatures)
+    martian-mono
+    geist-font
+    comic-mono
+    cozette
+    departure-mono
+    gohufont
+    merriweather
+    monaspace
+    rubik
+    source-serif
 
     # was dev:*, web:* (.deb / AppImage / vendor scripts)
     discord
@@ -35,8 +47,6 @@ in
     obsidian
     quickshell # was system:quickshell (private Qt 6.11 + wayland header shim)
     zed-editor
-    llm.claude-desktop
-    llm.docker-sbx
     jc.bb # the AppImage (dev:bb); llm-agents' bb-app is only the web server
     jc.hex
     jc.hokum
@@ -45,9 +55,10 @@ in
 
     # on the laptop via apt or ~/.local, never in mise
     blender
-    google-chrome
     slack
     yt-dlp
+    tmux # was built by hand into /opt/tmux
+    vicinae # Mod+D; was an AppImage in /usr/local (its unit is below)
   ];
 
   # These two units pointed at /usr/local/bin/qs and mise's install dir; they
@@ -97,11 +108,14 @@ in
 
   # The .deb's `systemctl --user enable hokum.service` left a wants link to
   # /usr/lib's unit, right where home-manager enables its own. Drop only that one.
+  # Same for vicinae's, which pointed into /usr/local/lib.
   home.activation.dropDebHokumLink = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-    p="$HOME/.config/systemd/user/graphical-session.target.wants/hokum.service"
-    if [[ -L "$p" && "$(readlink "$p")" == /usr/lib/systemd/user/hokum.service ]]; then
-      run rm $VERBOSE_ARG "$p"
-    fi
+    for unit in /usr/lib/systemd/user/hokum.service /usr/local/lib/systemd/user/vicinae.service; do
+      p="$HOME/.config/systemd/user/graphical-session.target.wants/''${unit##*/}"
+      if [[ -L "$p" && "$(readlink "$p")" == "$unit" ]]; then
+        run rm $VERBOSE_ARG "$p"
+      fi
+    done
   '';
 
   # The hex .deb's own unit (/usr/lib/systemd/user/hex.service): the `hex` app needs it running.
@@ -123,6 +137,25 @@ in
       RestartSec = 3;
       TimeoutStopSec = 30;
       UMask = "0077";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # vicinae's own unit, which pointed at /usr/local/bin/vicinae
+  systemd.user.services.vicinae = {
+    Unit = {
+      Description = "Vicinae Launcher Daemon";
+      Documentation = "https://docs.vicinae.com";
+      After = [ "graphical-session.target" ];
+      Requires = [ "dbus.socket" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${lib.getExe pkgs.vicinae} server --replace";
+      ExecReload = "/bin/kill -HUP $MAINPID";
+      Restart = "always";
+      RestartSec = 60;
+      KillMode = "process";
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };
