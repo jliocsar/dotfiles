@@ -9,7 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Widgets
 import Quickshell.Io
 
-// Top bar: nothing | clock (center) | indicators (right).
+// Top bar: stack apps (left) | clock (center) | indicators (right).
 PanelWindow {
     id: bar
 
@@ -34,11 +34,11 @@ PanelWindow {
 
     PwObjectTracker { objects: [bar.sink, bar.source] }
 
-    // `qs ipc call bar toggle calendar|claude|docker|bridge|steel|wifi|power` — keybind-friendly popup toggles.
+    // `qs ipc call bar toggle stack|calendar|claude|docker|bridge|steel|wifi|power` — keybind-friendly popup toggles.
     IpcHandler {
         target: "bar"
         function toggle(name: string): void {
-            const popup = { calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, steel: steelPopup, wifi: wifiPopup, power: powerPopup }[name];
+            const popup = { stack: stackPopup, calendar, claude: claudePopup, docker: dockerPopup, bridge: bridgePopup, steel: steelPopup, wifi: wifiPopup, power: powerPopup }[name];
             if (popup) popup.visible = !popup.visible;
         }
     }
@@ -70,6 +70,24 @@ PanelWindow {
             if (Math.abs(pendingDelta) < 120) return;
             Quickshell.execDetached(["niri", "msg", "action", pendingDelta < 0 ? "focus-column-right" : "focus-column-left"]);
             pendingDelta = 0;
+        }
+    }
+
+    // The stack's web apps (exe.dev, Infisical, ...), off the dock into a drawer (JC 12-03 picked the layers icon).
+    Indicator {
+        id: stackIndicator
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        icon: "\u{f0f59}" // md-layers_triple_outline
+        iconSize: 15
+        tooltip: "Stack apps"
+        active: stackPopup.visible
+        onClicked: stackPopup.visible = !stackPopup.visible
+
+        StackApps {
+            id: stackPopup
+            anchorItem: stackIndicator
+            glyph: stackIndicator.icon
         }
     }
 
