@@ -207,32 +207,8 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 10
 
-            Repeater {
-                model: dock.launchers
-                delegate: dockItemDelegate
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 28
-                color: Theme.dockBorder
-                visible: dock.unpinnedEntryIds.length > 0
-            }
-
-            Repeater {
-                model: dock.unpinnedEntryIds
-                delegate: dockItemDelegate
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 28
-                color: Theme.dockBorder
-            }
-
-            // The stack's web apps (exe.dev, Infisical, ...) in a drawer that pops up above the dock.
+            // The stack's web apps (exe.dev, Infisical, ...) in a drawer that pops up above the dock. A tile like
+            // the app icons (rounded square in the theme's colors) at the dock's left end, past a divider.
             // Lit while the drawer is open; `qs ipc call bar toggle stack` opens it on the focused screen.
             Item {
                 id: stackButton
@@ -241,20 +217,37 @@ PanelWindow {
                 height: 40
 
                 Rectangle {
-                    anchors.fill: parent
-                    radius: 10
-                    color: stackPopup.visible ? Theme.selection : stackMouse.containsMouse ? Theme.hover : "transparent"
-                    Behavior on color { ColorAnimation { duration: 80 } }
-                }
-
-                Icon {
+                    id: stackTile
                     anchors.centerIn: parent
-                    text: stackButton.glyph
-                    font.pixelSize: 26
-                    color: stackPopup.visible ? Theme.fgStrong : Theme.fg
+                    width: 34
+                    height: 34
+                    radius: 8
+                    color: stackPopup.visible ? Theme.selection : Theme.panelAlt
+                    border.color: Theme.dockBorder
+                    border.width: 1
                     opacity: stackMouse.containsMouse && !stackPopup.visible ? 0.7 : 1
                     scale: stackMouse.pressed ? 0.92 : 1
+                    Behavior on color { ColorAnimation { duration: 80 } }
                     Behavior on scale { NumberAnimation { duration: 80 } }
+
+                    Icon {
+                        anchors.centerIn: parent
+                        text: stackButton.glyph
+                        font.pixelSize: 22
+                        color: stackPopup.visible ? Theme.accent : Theme.fgStrong
+                    }
+                }
+
+                // Open dot, the dock's focused-app dot.
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.bottom
+                    anchors.topMargin: 1
+                    width: 12
+                    height: 4
+                    radius: 2
+                    color: Theme.accent
+                    visible: stackPopup.visible
                 }
 
                 MouseArea {
@@ -281,6 +274,31 @@ PanelWindow {
                     anchorItem: stackButton
                     glyph: stackButton.glyph
                 }
+            }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 28
+                color: Theme.dockBorder
+            }
+
+            Repeater {
+                model: dock.launchers
+                delegate: dockItemDelegate
+            }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 28
+                color: Theme.dockBorder
+                visible: dock.unpinnedEntryIds.length > 0
+            }
+
+            Repeater {
+                model: dock.unpinnedEntryIds
+                delegate: dockItemDelegate
             }
         }
     }
