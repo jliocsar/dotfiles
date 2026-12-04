@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 
-// The stack's web apps in a small drawer under the bar's stack button. They left the dock (JC 12-03: "i don't
-// use those _that_ often"). A tile focuses the app's window, cycling like the dock, or opens the app when none is.
+// The stack's web apps in a small drawer above the dock's stack button. They left the dock's pins (JC 12-03: "i
+// don't use those _that_ often"), and the button came back to the dock from the top bar (JC 12-04). A tile focuses
+// the app's window, cycling like the dock, or opens the app when none is.
 PopupWindow {
     id: root
 
@@ -36,21 +37,22 @@ PopupWindow {
     }
 
     anchor.item: anchorItem
-    anchor.edges: Edges.Bottom
-    anchor.gravity: Edges.Bottom
-    anchor.margins.top: 6
+    anchor.edges: Edges.Top
+    anchor.gravity: Edges.Top
+    // A negative top margin grows the anchor rect upward: a 10px gap over the dock pill, like its menu.
+    anchor.margins.top: -16
     // Closes on a click outside.
     grabFocus: true
     color: "transparent"
     implicitWidth: content.implicitWidth + padding * 2
     implicitHeight: content.implicitHeight + padding * 2
 
-    // Slides down out of the bar as it opens, so it reads as a drawer.
+    // Slides up out of the dock as it opens, so it reads as a drawer.
     onVisibleChanged: if (visible) openAnimation.restart()
 
     ParallelAnimation {
         id: openAnimation
-        NumberAnimation { target: panel; property: "y"; from: -10; to: 0; duration: 160; easing.type: Easing.OutCubic }
+        NumberAnimation { target: panel; property: "y"; from: 10; to: 0; duration: 160; easing.type: Easing.OutCubic }
         NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 120 }
     }
 
