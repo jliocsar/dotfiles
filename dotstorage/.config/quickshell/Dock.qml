@@ -121,7 +121,22 @@ PanelWindow {
     readonly property int edgeGap: 6
     property bool peeking: false
     // An open menu keeps the dock up, or it'd slide away once the cursor moves onto the menu.
-    readonly property bool hidden: Niri.focusedMaximized && !peeking && !menu.visible
+    readonly property bool hidden: Niri.focusedMaximized && !peeking && !menu.visible && !stackPopup.visible && !stackOpening
+
+    // The stack drawer anchors where the button is when it opens, so a hidden dock (maximized window)
+    // slides up first and the drawer opens once the pill lands, or it'd sit on top of the dock.
+    property bool stackOpening: false
+    function toggleStack() {
+        if (stackPopup.visible || stackOpening) {
+            stackOpening = false;
+            stackPopup.visible = false;
+        } else if (pill.y === 0) {
+            stackPopup.anchor.updateAnchor();
+            stackPopup.visible = true;
+        } else {
+            stackOpening = true;
+        }
+    }
 
     anchors.bottom: true
     implicitWidth: pill.width
@@ -178,6 +193,11 @@ PanelWindow {
         radius: 18
         color: Theme.bgPanel
         y: dock.hidden ? dock.height : 0
+        onYChanged: if (dock.stackOpening && y === 0) {
+            dock.stackOpening = false;
+            stackPopup.anchor.updateAnchor();
+            stackPopup.visible = true;
+        }
         Behavior on y { NumberAnimation { id: slide; duration: Theme.dockSlideMs; easing.type: Easing.InOutCubic } }
         border.color: Theme.dockBorder
         border.width: 1
@@ -204,6 +224,73 @@ PanelWindow {
                 model: dock.unpinnedEntryIds
                 delegate: dockItemDelegate
             }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 28
+                color: Theme.dockBorder
+            }
+
+            // The stack's web apps (exe.dev, Infisical, ...) in a drawer that pops up above the dock.
+            // Lit while the drawer is open; `qs ipc call bar toggle stack` opens it on the focused screen.
+            Item {
+                id: stackButton
+                readonly property string glyph: "\u{f0f59}" // md-layers_triple_outline
+                width: 40
+                height: 40
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 10
+                    color: stackPopup.visible ? Theme.selection : stackMouse.containsMouse ? Theme.hover : "transparent"
+                    Behavior on color { ColorAnimation { duration: 80 } }
+                }
+
+                Icon {
+                    anchors.centerIn: parent
+                    text: stackButton.glyph
+                    font.pixelSize: 26
+                    color: stackPopup.visible ? Theme.fgStrong : Theme.fg
+                    opacity: stackMouse.containsMouse && !stackPopup.visible ? 0.7 : 1
+                    scale: stackMouse.pressed ? 0.92 : 1
+                    Behavior on scale { NumberAnimation { duration: 80 } }
+                }
+
+                MouseArea {
+                    id: stackMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: menu.visible = false
+                    onClicked: dock.toggleStack()
+                }
+
+                Tooltip {
+                    anchorItem: stackButton
+                    anchor.edges: Edges.Top
+                    anchor.gravity: Edges.Top
+                    anchor.margins.top: 0
+                    anchor.margins.bottom: 10
+                    text: "Stack apps"
+                    shown: stackMouse.containsMouse && !slide.running && !stackPopup.visible && !menu.visible
+                }
+
+                StackApps {
+                    id: stackPopup
+                    anchorItem: stackButton
+                    glyph: stackButton.glyph
+                }
+            }
+        }
+    }
+
+    // `qs ipc call bar toggle stack`: only the dock on the focused output answers.
+    Connections {
+        target: StackDrawer
+        function onToggleRequested() {
+            const focusedOutput = Object.values(Niri.workspaces).find(workspace => workspace.focused)?.output;
+            if (focusedOutput === undefined || focusedOutput === dock.screen.name) dock.toggleStack();
         }
     }
 
