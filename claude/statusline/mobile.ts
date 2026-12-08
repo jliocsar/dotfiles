@@ -34,7 +34,7 @@ type Input = {
 type Part = { text: string; color: string; bold?: boolean };
 
 const { reset, gray, yellow, red } = COLORS;
-const DOT = " • ";
+const DOT = " · ";
 
 const isWorkSession = () =>
   process.env.WORK === "1" ||
