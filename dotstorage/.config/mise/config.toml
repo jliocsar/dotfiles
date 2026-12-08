@@ -3,6 +3,5 @@
 tool_update.global_auto = true
 
 [tools]
-# Stays here until nix/pkgs/plannotator.nix (0.29.11, pinned with the Agent VMs) catches up with this 0.29.23.
-"github:backnotprop/plannotator" = { version = "latest", asset_pattern = "plannotator-linux-x64" }
+# Empty: every global tool comes from nix now (nix/home). Project pins stay in each project's own mise config.
 
