@@ -34,7 +34,10 @@ type Input = {
 type Part = { text: string; color: string; bold?: boolean };
 
 const { reset, gray, yellow, red } = COLORS;
+// The divider is drawn darker than the text (zenbones bright black, #4d4540)
+// so the values stand out (JC 12-08, divider round 2, option 6).
 const DOT = " · ";
+const DIVIDER_COLOR = "\x1b[38;2;77;69;64m";
 
 const isWorkSession = () =>
   process.env.WORK === "1" ||
@@ -159,7 +162,7 @@ function fit(parts: Array<Part>, columns: number): Array<Part> {
 }
 
 const draw = (parts: Array<Part>) =>
-  parts.map((p) => `${p.bold ? BOLD : ""}${p.color}${p.text}${reset}`).join(`${gray}${DOT}${reset}`);
+  parts.map((p) => `${p.bold ? BOLD : ""}${p.color}${p.text}${reset}`).join(`${DIVIDER_COLOR}${DOT}${reset}`);
 
 async function main() {
   const raw = await Bun.stdin.text();
