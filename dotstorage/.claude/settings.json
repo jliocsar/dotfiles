@@ -9,13 +9,14 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0",
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "ENABLE_LSP_TOOL": "1",
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.dotfiles/claude/mods/handoff-compact:~/.dotfiles/claude/mods/images-preview:~/.dotfiles/claude/mods/theme-switch:~/.dotfiles/claude/mods/inbox-thread"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.dotfiles/claude/mods/theme-switch"
   },
   "includeCoAuthoredBy": false,
   "permissions": {
     "defaultMode": "auto"
   },
   "model": "opus",
+  "disableClaudeAiConnectors": true,
   "skillOverrides": {
     "artifact-design": "off",
     "claude-api": "off",
@@ -61,7 +62,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh"
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
           }
         ]
       }
@@ -105,6 +107,15 @@
             "command": "/home/jliocsar/Projects/agents-scripts/bash/claude-session-metadata end"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -135,15 +146,13 @@
             "timeout": 5
           }
         ]
-      }
-    ],
-    "Stop": [
+      },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/slopblock.sh",
-            "timeout": 5
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
           }
         ]
       }
@@ -202,6 +211,72 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
+            "timeout": 1
+          }
+        ]
+      }
     ]
   },
   "worktree": {
@@ -215,16 +290,13 @@
   "enableArtifact": false,
   "statusLine": {
     "type": "command",
-    "command": "bun run --env-file /dev/null $HOME/.dotfiles/claude/statusline/index.ts"
+    "command": "bun run --env-file /dev/null $HOME/.dotfiles/claude/statusline/mobile.ts"
   },
   "enabledPlugins": {
-    "typesafe@typesafe-ai": false,
-    "paper-desktop@paper": false,
     "plannotator@plannotator": true,
-    "tokenfall@tokenfall": true,
     "session-share@claude-code-session-share": true,
-    "codemode@claude-codemode": true,
-    "untangle-codebase@caldo-skills": true
+    "untangle-codebase@caldo-skills": true,
+    "plannotator-run@plannotator": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -239,34 +311,10 @@
         "repo": "backnotprop/plannotator"
       }
     },
-    "typesafe-ai": {
-      "source": {
-        "source": "github",
-        "repo": "typesafe-ai/skills"
-      }
-    },
-    "paper": {
-      "source": {
-        "source": "github",
-        "repo": "paper-design/agent-plugins"
-      }
-    },
-    "tokenfall": {
-      "source": {
-        "source": "directory",
-        "path": "/home/jliocsar/Projects/claude-agents-visualizer/plugin"
-      }
-    },
     "claude-code-session-share": {
       "source": {
         "source": "github",
         "repo": "jliocsar/claude-code-session-share"
-      }
-    },
-    "claude-codemode": {
-      "source": {
-        "source": "github",
-        "repo": "jliocsar/claude-codemode"
       }
     },
     "caldo-skills": {
@@ -292,10 +340,13 @@
       "effortLevel": "high"
     },
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high"
     },
     "claude-fable-5-2": {
       "effortLevel": "xhigh"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
     }
   },
   "autoCompactWindow": 400000,
@@ -305,7 +356,7 @@
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
-  "theme": "custom:zenbones",
+  "theme": "custom:zenbones-dark",
   "editorMode": "vim",
   "verbose": false,
   "preferredNotifChannel": "notifications_disabled",
