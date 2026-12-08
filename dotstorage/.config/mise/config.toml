@@ -9,8 +9,8 @@ tool_update.global_auto = true
 "github:ente-io/ente" = { version = "latest", tag_regex = "^cli-v", version_prefix = "cli-v", asset_pattern = "ente-cli-v{{version}}-linux-amd64.tar.gz", github_attestations = false }
 "github:vercel-labs/agent-browser" = "latest"
 "npm:@plannotator/tot" = "latest"
-"npm:harkctl" = "latest"
 "npm:hunkdiff" = "latest"
+"npm:sidetone" = "latest"
 bun = "latest"
 claude = "latest"
 cmake = "latest"

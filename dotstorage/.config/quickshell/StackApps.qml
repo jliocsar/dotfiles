@@ -14,7 +14,7 @@ PopupWindow {
     property var apps: [
         { id: "chrome-ehdihijdgfghmenbhgldhpmibcgmhclc-Default", label: "exe.dev" },
         { id: "chrome-jhfaimpmnfkdmgpjnfhdancdcofhpchn-Default", label: "Infisical" },
-        { id: "chrome-odhholcadcnnpoplnfgegfjdlemldaig-Default", label: "Hark" },
+        { id: "chrome-nomhllgmkmogdcjhfmobcphkpkfjngnb-Default", label: "Sidetone" },
         { id: "chrome-ejankpknldjldgbnohdllbnedpmnocam-Default", label: "Tigris" },
         { id: "chrome-lkedekakimjelhmafifopephobkjkpch-Default", label: "Executor" },
         { id: "chrome-kbdhpemeclgiggljbfcmlnmibnmolaih-Default", label: "Cloudflare" }

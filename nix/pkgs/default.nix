@@ -25,15 +25,15 @@ in
   sf-pro = pkgs.callPackage ./sf-pro.nix { };
   tldraw-office = pkgs.callPackage ./tldraw-office.nix { };
 
-  harkctl = npmCli {
-    pname = "harkctl";
-    dir = ./npm/harkctl;
-    npmDepsHash = "sha256-G2p5zQjbOkzgOl36xEQr4gzyILVq5JHFEVdJFMth26A=";
-  };
   portless = npmCli {
     pname = "portless";
     dir = ./npm/portless;
     npmDepsHash = "sha256-quKrh/7RMny73FaA6Wf4VipvwtRcoJYjHFOgP//pzQI=";
+  };
+  sidetone = npmCli {
+    pname = "sidetone";
+    dir = ./npm/sidetone;
+    npmDepsHash = "sha256-uuVhsK2+BVNozfKPpUThN3DIsZ4Ho96ffOIsgeUNO54=";
   };
   tot = npmCli {
     pname = "tot";

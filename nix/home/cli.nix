@@ -25,10 +25,10 @@ in
     neovim
     tlaplus # ships `tlc`; replaces http:tla2tools + ~/.local/bin/tlc
     tree-sitter
-    jc.harkctl
     jc.mermaid-ascii
     jc.nub
     jc.portless
+    jc.sidetone
     jc.tigris
     jc.tot
 

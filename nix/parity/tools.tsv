@@ -22,7 +22,7 @@ sandbox-runtime	srt	--version
 codex	codex	--version
 tot	tot	--version
 tigris	tigris	--version
-harkctl	harkctl	--version
+sidetone	sidetone	-
 hunkdiff	hunk	--version
 portless	portless	--version
 typescript-language-server	typescript-language-server	--version
