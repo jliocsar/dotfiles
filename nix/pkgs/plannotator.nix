@@ -4,10 +4,10 @@
 { stdenvNoCC, fetchurl }:
 stdenvNoCC.mkDerivation rec {
   pname = "plannotator";
-  version = "0.29.11";
+  version = "0.29.23";
   src = fetchurl {
     url = "https://github.com/backnotprop/plannotator/releases/download/v${version}/plannotator-linux-x64";
-    hash = "sha256-TkLC4fc84SLtA0tud0Gw/UJ1rdAhIBe1ZXitjn8jCS4=";
+    hash = "sha256-+QSg52vC1HYerj16Sa9Gl1WkmN79Z7pgq8eHhbeKAcs=";
   };
   dontUnpack = true;
   dontStrip = true;
