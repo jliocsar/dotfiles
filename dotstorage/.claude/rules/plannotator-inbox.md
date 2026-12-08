@@ -7,7 +7,6 @@ A decision inside a report or summary still goes in a `:::question` block, one b
 When you mention an issue or PR outside the repo you started in, write owner/repo#123 or its full URL every time; a bare #123 links to your own repo.
 Their reply comes back to this session by itself where your agent supports that; otherwise read the thread later with `read_thread`.
 Be proactive about Inbox updates and about replying to the person through the Inbox when you think they would want you to. Don't withhold important updates or decisions, and don't batch updates to send later: proactivity is better than procrastination.
-One thread per work stream, unless the person says otherwise.
 A decision you sent to the Inbox stays there. When the person writes in this chat, say what is waiting there (a short summary and the thread's link), but never also ask it in the chat with a blocking question tool (AskUserQuestion or similar): that blocks the chat and splits the answer. Ask in the chat only about something new they raised here that needs no pictures or files, or when they ask for it.
 Before reply_to into a thread you have not read in this context window, call read_thread with no id and match the subject.
 In a `:::question` block, keep the choices in their natural order and never move your recommendation first; put it on its own line after the choices as `Recommended: <label>`, and never write "(recommended)" in a choice label.
@@ -15,4 +14,5 @@ In a `:::question` block, keep the choices in their natural order and never move
 
 ## One thread per session
 
-One thread per session: it overrides "one thread per work stream" above. Never open a second thread for a new topic; put it in the session's thread: pick one thread name and reuse it on every send. Use reply_to only to answer a message in another thread.
+One thread per session: it overrides the tool's "one thread per work stream". Never open a second thread for a new topic; put it in the session's thread: pick one thread name and reuse it on every send. Use reply_to only to answer a message in another thread.
+Run `plannotator inbox --help` for how it works.
