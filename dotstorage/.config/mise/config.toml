@@ -6,17 +6,9 @@ tool_update.global_auto = true
 "github:backnotprop/plannotator" = { version = "latest", asset_pattern = "plannotator-linux-x64" }
 "github:vercel-labs/agent-browser" = "latest"
 "npm:hunkdiff" = "latest"
-bun = "latest"
 claude = "latest"
 herdr = "latest"
-node = "lts"
 pi = "latest"
-rust = "stable"
-uv = "latest"
-go = "latest"
-java = "temurin-25"
 "npm:@openai/codex" = "latest"
 "npm:@anthropic-ai/sandbox-runtime" = "latest"
-"npm:typescript-language-server" = "latest"
-"npm:yarn" = "latest"
 
