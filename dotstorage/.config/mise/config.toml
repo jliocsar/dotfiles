@@ -10,7 +10,7 @@ tool_update.global_auto = true
 "github:vercel-labs/agent-browser" = "latest"
 "npm:@plannotator/tot" = "latest"
 "npm:hunkdiff" = "latest"
-"npm:sidetone" = "latest"
+"npm:sidetone" = { version = "latest", allow_low_downloads = true } # 1 day old on 12-08, under the 30-day minimum package age: JC OK'd this one
 bun = "latest"
 claude = "latest"
 cmake = "latest"
