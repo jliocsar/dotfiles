@@ -4,39 +4,19 @@ tool_update.global_auto = true
 
 [tools]
 "github:backnotprop/plannotator" = { version = "latest", asset_pattern = "plannotator-linux-x64" }
-"github:betterleaks/betterleaks" = { version = "latest", asset_pattern = "betterleaks_{{version}}_linux_x64.tar.gz" }
-"github:dmtrKovalenko/fff" = { version = "latest", asset_pattern = "fff-mcp-x86_64-unknown-linux-gnu" }
-"github:ente-io/ente" = { version = "latest", tag_regex = "^cli-v", version_prefix = "cli-v", asset_pattern = "ente-cli-v{{version}}-linux-amd64.tar.gz", github_attestations = false }
 "github:vercel-labs/agent-browser" = "latest"
-"npm:@plannotator/tot" = "latest"
 "npm:hunkdiff" = "latest"
-"npm:sidetone" = { version = "latest", allow_low_downloads = true } # 1 day old on 12-08, under the 30-day minimum package age: JC OK'd this one
 bun = "latest"
 claude = "latest"
-cmake = "latest"
-flyctl = "latest"
 herdr = "latest"
-infisical = "latest"
-lazydocker = "latest"
-mermaid-ascii = "latest"
-neovim = "latest"
 node = "lts"
-nub = "latest"
 pi = "latest"
 rust = "stable"
-tree-sitter = "latest"
 uv = "latest"
-zoxide = "latest"
 go = "latest"
-# TLA+ model checking (pstack /statechart, /create-formal-verification-skill); `tlc` wrapper lives in ~/.local/bin
 java = "temurin-25"
-"http:tla2tools" = { version = "1.7.4", url = "https://github.com/tlaplus/tlaplus/releases/download/v{{version}}/tla2tools.jar" }
 "npm:@openai/codex" = "latest"
 "npm:@anthropic-ai/sandbox-runtime" = "latest"
-"npm:portless" = "latest"
 "npm:typescript-language-server" = "latest"
 "npm:yarn" = "latest"
-"npm:@tigrisdata/cli" = { version = "latest", allow_low_downloads = true }
 
-# TEMPORARY: not meant to stay, remove when done
-luau = "latest"

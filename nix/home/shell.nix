@@ -23,5 +23,9 @@
   home.sessionVariables = {
     ZSH_CACHE_DIR = "$HOME/.cache/oh-my-zsh";
     DISABLE_AUTO_UPDATE = "true";
+    # nix's zsh/ncurses only look in the store for terminfo, so a TERM the distro
+    # ships (xterm-rex) breaks hm-session-vars' TERM reset. The empty last entry
+    # keeps ncurses' own default dir.
+    TERMINFO_DIRS = "$HOME/.nix-profile/share/terminfo:/etc/terminfo:/lib/terminfo:/usr/share/terminfo:";
   };
 }
