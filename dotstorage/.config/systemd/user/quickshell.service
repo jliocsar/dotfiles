@@ -4,8 +4,9 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-# mise shims: the bar shells out to `claude` (installed via mise) for the usage indicator.
-Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# The bar shells out to `claude` for the usage indicator: mise shims while claude
+# is there, then the nix profile (where the tools moved in the nix switch).
+Environment=PATH=%h/.local/share/mise/shims:%h/.nix-profile/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/local/bin/qs
 Restart=on-failure
 RestartSec=1
