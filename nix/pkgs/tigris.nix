@@ -1,4 +1,4 @@
-# Moved here from jliocsar/agents-machines so the laptop and the VMs share it.
+# Moved here from jliocsar/agents-machines (now in jliocsar/iac) so the laptop and the VMs share it.
 {
   lib,
   stdenv,

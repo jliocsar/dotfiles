@@ -29,6 +29,6 @@ sudo -iu nixtest nix run github:nix-community/home-manager -- switch --flake ~/.
 
 ## Consumers
 
-- jliocsar/agents-machines imports `homeModules.cli` and `homeModules.shell` (planned).
+- jliocsar/iac (the Agent VMs) imports `homeModules.cli` and `homeModules.shell` (planned).
 - NixOS install day: replace `nixos/laptop/hardware-configuration.nix` with
   `nixos-generate-config`'s, then `nixos-install --flake .#laptop`.

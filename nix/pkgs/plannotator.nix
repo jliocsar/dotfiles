@@ -1,4 +1,4 @@
-# The release binary, pinned to the Agent VMs' version (jliocsar/agents-machines modules/agent-vm/plannotator.nix):
+# The release binary, pinned to the Agent VMs' version (jliocsar/iac nixos/modules/agent-vm/plannotator.nix):
 # linking changed in 0.29.10 and llm-agents is behind. Bump both together.
 # bun-compiled: stripping or patchelf would break its embedded bundle, so it stays as shipped.
 { stdenvNoCC, fetchurl }:
