@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""hokum-cards: desktop cards for agents and the captain, shown by hokum, where a click focuses
+wyrm's window (niri) and the rex block that sent the card. (JC 12-09: option #2 of Flint's four.)
+
+  hokum-cards serve     the user service (hokum-cards.service): shows every card, handles every click
+  hokum-cards hook      a Claude Code Notification hook: reads the hook's JSON on stdin
+  hokum-cards send --title T --body B [--block BLOCK] [--from captain|claude] [--icon PATH] [--app NAME]
+                        anyone else (the captain's pings): --block defaults to $REX_BLOCK
+
+Senders never wait: they drop one small JSON file in the spool ($XDG_RUNTIME_DIR/hokum-cards) and
+exit. The service keeps its D-Bus connection open, so a click works however late it comes, for as long
+as the card is up. Cards stay until clicked or dismissed; a new card from the same block replaces its
+old one, so there's at most one per pane.
+
+Quiet: no sound while JC's away (poormans-captain's tmp/away/state, away-watch.sh) or at night
+(HOKUM_CARDS_NIGHT, default 23-8). Otherwise the card asks hokum for message-new-instant.
+"""
+import json, os, sys, time, uuid
+
+HOME = os.path.expanduser('~')
+SPOOL = os.path.join(os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}', 'hokum-cards')
+SHARE = os.path.join(HOME, '.local/share/hokum-cards')
+ICONS = {'claude': os.path.join(HOME, '.claude/hooks/claude.png'), 'captain': os.path.join(SHARE, 'flint.png')}
+APPS = {'claude': 'Claude', 'captain': 'Flint'}
+AWAY = os.path.join(HOME, 'Projects/poormans-captain/tmp/away/state')
+STALE_S = 30 * 60  # cards spooled while the service was down: shown if younger than this
+
+
+def drop(card):
+    """the sender's whole job: one atomic file in the spool"""
+    if not os.path.exists('/usr/bin/hokum'):
+        return  # a machine with no hokum (the Agent VMs share this settings.json): nothing would ever show it
+    os.makedirs(SPOOL, exist_ok=True)
+    card['ts'] = time.time()
+    name = f'{time.time_ns()}-{uuid.uuid4().hex[:8]}'
+    tmp = os.path.join(SPOOL, f'.{name}.tmp')
+    with open(tmp, 'w') as f:
+        json.dump(card, f)
+    os.rename(tmp, os.path.join(SPOOL, f'{name}.json'))
+
+
+def hook():
+    try:
+        e = json.load(sys.stdin)
+    except Exception:
+        return
+    drop({
+        'from': 'claude',
+        'session_id': e.get('session_id') or '',
+        'type': e.get('notification_type') or '',
+        'body': e.get('message') or 'Claude needs your attention',
+        'cwd': e.get('cwd') or '',
+        'block': os.environ.get('REX_BLOCK', ''),
+    })
+
+
+def send(argv):
+    import argparse
+    p = argparse.ArgumentParser(prog='hokum-cards send')
+    p.add_argument('--title', required=True)
+    p.add_argument('--body', default='')
+    p.add_argument('--block', default=os.environ.get('REX_BLOCK', ''))
+    p.add_argument('--from', dest='src', default='captain', choices=sorted(ICONS))
+    p.add_argument('--icon', default='')
+    p.add_argument('--app', default='')
+    a = p.parse_args(argv)
+    drop({'from': a.src, 'title': a.title, 'body': a.body, 'block': a.block, 'icon': a.icon, 'app': a.app})
+
+
+# ---------------------------------------------------------------- the service
+def serve():
+    import subprocess, threading
+    import gi
+    gi.require_version('Gio', '2.0')
+    from gi.repository import Gio, GLib
+
+    NAME = IFACE = 'org.freedesktop.Notifications'
+    PATH = '/org/freedesktop/Notifications'
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    cards = {}     # notification id -> block ('' when none)
+    by_block = {}  # block -> the id of its card still up
+    seen = set()
+
+    def log(*a):
+        print(*a, flush=True)
+
+    def run(cmd, timeout=5):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except Exception as err:
+            log('run failed:', cmd[:3], err)
+            return None
+
+    def quiet():
+        try:
+            away = open(AWAY).read().strip() == 'away'
+        except OSError:
+            away = False
+        try:
+            a, b = (int(x) for x in os.environ.get('HOKUM_CARDS_NIGHT', '23-8').split('-'))
+        except ValueError:
+            a, b = 23, 8
+        h = time.localtime().tm_hour
+        night = (h >= a or h < b) if a > b else (a <= h < b)
+        return away or night
+
+    def esc(s):
+        return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+    def claude_title(c):
+        sid = c.get('session_id')
+        if sid:
+            r = run(['claude-session-metadata', 'get', sid], 3)
+            if r and r.returncode == 0:
+                try:
+                    t = json.loads(r.stdout).get('sessionTitle')
+                    if t:
+                        return t
+                except ValueError:
+                    pass
+        if c.get('block'):
+            r = run(['rex', 'block', 'inspect', c['block'], '--json'], 3)
+            if r and r.returncode == 0:
+                try:
+                    t = json.loads(r.stdout).get('block', {}).get('label')
+                    if t:
+                        return t
+                except ValueError:
+                    pass
+        return os.path.basename(c.get('cwd') or '') or 'Claude'
+
+    def show(c):
+        src = c.get('from') if c.get('from') in ICONS else 'claude'
+        title = c.get('title') or (claude_title(c) if src == 'claude' else APPS[src])
+        icon = c.get('icon') or ICONS[src]
+        block = c.get('block') or ''
+        hints = {'urgency': GLib.Variant('y', 1)}
+        if quiet():
+            hints['suppress-sound'] = GLib.Variant('b', True)
+        else:
+            hints['sound-name'] = GLib.Variant('s', 'message-new-instant')
+        replaces = by_block.get(block, 0) if block else 0
+        args = GLib.Variant('(susssasa{sv}i)', (
+            c.get('app') or APPS[src], replaces, icon, title, esc(c.get('body') or ''),
+            ['default', 'Focus'], hints, 0))
+        try:
+            (nid,) = bus.call_sync(NAME, PATH, IFACE, 'Notify', args, GLib.VariantType('(u)'),
+                                   Gio.DBusCallFlags.NONE, 5000, None).unpack()
+        except GLib.Error as err:
+            log('Notify failed:', err.message)
+            return
+        cards[nid] = block
+        if block:
+            by_block[block] = nid
+        log(f'card {nid} from {src} block={block or "-"} quiet={quiet()}: {title}')
+
+    def focus(block):
+        if block:
+            r = run(['rex', 'block', 'focus', block])
+            if not r or r.returncode != 0:
+                log('rex block focus failed:', (r.stdout if r else '').strip()[:200])
+        r = run(['niri', 'msg', '-j', 'windows'])
+        try:
+            wins = [w for w in json.loads(r.stdout) if w.get('app_id') == 'wyrm']
+        except Exception:
+            wins = []
+        if not wins:
+            log('no wyrm window')
+            return
+        w = max(wins, key=lambda w: ((w.get('focus_timestamp') or {}).get('secs', 0), (w.get('focus_timestamp') or {}).get('nanos', 0)))
+        run(['niri', 'msg', 'action', 'focus-window', '--id', str(w['id'])])
+        log(f'focused wyrm window {w["id"]} block={block or "-"}')
+
+    def forget(nid):
+        block = cards.pop(nid, None)
+        if block and by_block.get(block) == nid:
+            del by_block[block]
+
+    def on_signal(_conn, _sender, _path, _iface, signal, params):
+        p = params.unpack()
+        nid = p[0]
+        if nid not in cards:
+            return
+        if signal == 'ActionInvoked':
+            block = cards[nid]
+            log(f'click on card {nid} ({p[1]})')
+            threading.Thread(target=focus, args=(block,), daemon=True).start()
+            try:
+                bus.call_sync(NAME, PATH, IFACE, 'CloseNotification', GLib.Variant('(u)', (nid,)), None,
+                              Gio.DBusCallFlags.NONE, 2000, None)
+            except GLib.Error:
+                pass
+            forget(nid)
+        elif signal == 'NotificationClosed':
+            forget(nid)
+
+    for sig in ('ActionInvoked', 'NotificationClosed'):
+        bus.signal_subscribe(None, IFACE, sig, PATH, None, Gio.DBusSignalFlags.NONE, on_signal)
+
+    def scan(*_):
+        try:
+            names = sorted(n for n in os.listdir(SPOOL) if n.endswith('.json'))
+        except OSError:
+            return True
+        for n in names:
+            f = os.path.join(SPOOL, n)
+            if n in seen:
+                continue
+            seen.add(n)
+            try:
+                c = json.load(open(f))
+            except Exception as err:
+                log('bad card', n, err)
+                c = None
+            try:
+                os.unlink(f)
+            except OSError:
+                pass
+            if c is None:
+                continue
+            if time.time() - float(c.get('ts') or 0) > STALE_S:
+                log('stale card dropped', n)
+                continue
+            show(c)
+        if len(seen) > 2000:
+            seen.clear()
+        return True
+
+    os.makedirs(SPOOL, exist_ok=True)
+    mon = Gio.File.new_for_path(SPOOL).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+    mon.connect('changed', lambda *_: scan())
+    GLib.timeout_add_seconds(5, scan)  # a backstop if a monitor event goes missing
+    scan()
+    log('hokum-cards serving', SPOOL)
+    GLib.MainLoop().run()
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'serve':
+        serve()
+    elif cmd == 'hook':
+        try:
+            hook()
+        except Exception:
+            pass  # a hook never fails the agent
+    elif cmd == 'send':
+        send(sys.argv[2:])
+    else:
+        print(__doc__.strip())
+        sys.exit(2)

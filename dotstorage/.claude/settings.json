@@ -64,6 +64,11 @@
             "type": "command",
             "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
             "timeout": 1
+          },
+          {
+            "type": "command",
+            "command": "/home/jliocsar/.local/bin/hokum-cards hook",
+            "timeout": 3
           }
         ]
       }

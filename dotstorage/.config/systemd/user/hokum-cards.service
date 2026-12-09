@@ -1,0 +1,15 @@
+[Unit]
+Description=hokum-cards (agent + captain desktop cards via hokum; a click focuses wyrm and the rex block that sent it)
+PartOf=graphical-session.target
+After=graphical-session.target hokum.service
+
+[Service]
+Type=exec
+# rex (/usr/bin), niri (/usr/local/bin), claude-session-metadata (~/.local/bin)
+Environment=PATH=%h/.local/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/.local/bin/hokum-cards serve
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
