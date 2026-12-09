@@ -33,7 +33,7 @@
         config.allowUnfree = true;
       };
 
-      # Home modules close over this flake, so a consumer (agents-machines, a
+      # Home modules close over this flake, so a consumer (jliocsar/iac, a
       # NixOS host) imports them as-is: no overlays, no specialArgs.
       homeModule = path: import path { inherit self inputs; };
 
