@@ -3,7 +3,7 @@
 #MISE dir="/tmp"
 set -euo pipefail
 
-# Agent VMs (jliocsar/agents-machines, exe.dev tag agent-vm) each run their own Inbox on the tailnet. This links
+# Agent VMs (jliocsar/iac, exe.dev tag agent-vm) each run their own Inbox on the tailnet. This links
 # the ones this Inbox doesn't know yet, one way: this laptop shows their threads; a VM keeps only the token that
 # lets this laptop into its own Inbox and can't read or answer the laptop's threads.
 # The VM makes a one-time code (`link --offer`), it comes back over ssh into a variable and goes straight to
