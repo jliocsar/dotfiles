@@ -45,12 +45,14 @@ if ! grep -q 'Compiling wyrm v' "$log"; then
 fi
 rm -f "$log"
 cp "$src/target/x86_64-unknown-linux-gnu/release/wyrm" ~/tmp/wyrm-release
+cp tools/wyrm-webview/wyrm-webview.py ~/tmp/wyrm-webview-release
 EOF
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out/release"
 scp -q "$host:tmp/wyrm-release" "$out/release/wyrm"
+scp -q "$host:tmp/wyrm-webview-release" "$out/release/wyrm-webview"
 
 glibc=$(objdump -T "$out/release/wyrm" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
 if [[ "$(printf '%s\n' "$glibc" GLIBC_2.39 | sort -V | tail -1)" != GLIBC_2.39 ]]; then
@@ -64,3 +66,10 @@ if ldd "$out/release/wyrm" | grep -q 'not found'; then
 fi
 
 CARGO_TARGET_DIR="$out" "$repo/tools/install.sh" --no-build
+
+# The laptop's checkout can lag main, and its install.sh may not know the renderer: install it here too.
+if [[ -f "$out/release/wyrm-webview" ]]; then
+  install -m 755 "$out/release/wyrm-webview" "$HOME/.local/bin/.wyrm-webview.new"
+  mv -f "$HOME/.local/bin/.wyrm-webview.new" "$HOME/.local/bin/wyrm-webview"
+  echo "install: $HOME/.local/bin/wyrm-webview"
+fi

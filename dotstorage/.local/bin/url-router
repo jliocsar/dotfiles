@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# url-router <url>: the default browser entry (url-router.desktop). a link to the Plannotator Inbox opens in its
+# installed Chrome app (the app reuses its open window: its manifest has launch_handler navigate-existing); every
+# other link goes to Chrome as before. the inbox is spotted by who listens on the link's localhost port.
+set -u
+CHROME=/opt/google/chrome/google-chrome
+INBOX_APP=ajnenjeimaohfldoimpamofgclplpleh # gitleaks:allow (a Chrome app id, not a token)
+url=${1:-}
+if [[ $url =~ ^https?://(localhost|127\.0\.0\.1):([0-9]+) ]]; then
+  pid=$(ss -ltnpH "sport = :${BASH_REMATCH[2]}" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -n 1 | cut -d= -f2)
+  if [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'plannotator inbox'; then
+    exec "$CHROME" --profile-directory=Default --app-id="$INBOX_APP" --app-launch-url-for-shortcuts-menu-item="$url"
+  fi
+fi
+exec "$CHROME" "$@"

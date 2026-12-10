@@ -1,3 +1,2 @@
 [tools]
-pnpm = "latest"
 "npm:@google/clasp" = "latest"

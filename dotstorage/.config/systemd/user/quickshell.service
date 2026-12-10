@@ -4,9 +4,10 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-# The bar shells out to `claude` for the usage indicator: mise shims while claude
-# is there, then the nix profile (where the tools moved in the nix switch).
-Environment=PATH=%h/.local/share/mise/shims:%h/.nix-profile/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# The bar shells out to `claude` for the usage indicator. The nix profile goes first:
+# claude moved there in the nix switch, and the old mise claude shim fails with
+# "No version is set for shim: claude" (12-10: the indicator showed "–").
+Environment=PATH=%h/.nix-profile/bin:%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/local/bin/qs
 Restart=on-failure
 RestartSec=1

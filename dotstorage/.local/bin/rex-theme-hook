@@ -177,7 +177,10 @@ def main():
         return
     client = payload.get("client") or {}
     palette = payload.get("palette") or []
-    taken = payload.get("reason") in ATTACH and payload.get("owner")
+    # any event with a new owner is a take. rex 1.0.2-snapshot.3093 (12-08) reports a pane coming back to wyrm
+    # after the phone lets go as reason "disown" with wyrm as owner, which the ATTACH list missed: the TUI apps
+    # stayed in the phone's theme (12-08 17:00:41, 17:12:42)
+    taken = bool(payload.get("owner")) and (payload.get("reason") in ATTACH or payload.get("reason") == "disown")
 
     lock = locked()
     a = load_attached()

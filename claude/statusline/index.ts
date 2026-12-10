@@ -139,13 +139,26 @@ function cwdSection(input: Input): string {
   return seg(gray, ICONS.cwd, truncate(name, WIDTHS.dir));
 }
 
+// Tokens in context now, over the window: "138k/1m". used_percentage is
+// measured against the auto-compact line (~395k on a 1m window), not the
+// window, so it only picks the color.
 function contextSection(input: Input): string {
   const raw = input.context_window?.used_percentage;
   const size = formatWindow(input.context_window?.context_window_size);
-  const suffix = size ? ` (${size})` : "";
-  if (raw == null) return seg(gray, ICONS.context, `—%${suffix}`);
-  const pct = Math.floor(raw);
-  return seg(thresholdColor(pct), ICONS.context, `${pct}%${suffix}`);
+  const window = size ? `/${size}` : "";
+  const usage = input.context_window?.current_usage;
+  const color = raw == null ? gray : thresholdColor(Math.floor(raw));
+  if (!usage) return seg(color, ICONS.context, `—${window}`);
+  const tokens =
+    (usage.input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0);
+  return seg(color, ICONS.context, `${formatTokens(tokens)}${window}`);
+}
+
+function formatTokens(n: number): string {
+  if (n < 1000) return String(n);
+  return `${Math.round(n / 1000)}k`;
 }
 
 function formatWindow(n: number | null | undefined): string | null {

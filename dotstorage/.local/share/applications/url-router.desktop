@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=URL Router
+Comment=Inbox links to the Plannotator app, everything else to Chrome
+Exec=url-router %u
+Icon=google-chrome
+NoDisplay=true
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;

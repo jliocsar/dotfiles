@@ -4,9 +4,6 @@
 # zsh
 .zshrc
 
-# Herdr
-.config/herdr/config.toml
-
 # GTK settings
 .config/gtk-3.0/settings.ini
 .config/gtk-3.0/gtk.css
@@ -45,6 +42,7 @@
 
 # Plannotator
 .plannotator/config.json
+.plannotator/themes/
 
 # Niri + quickshell
 .config/niri/config.kdl

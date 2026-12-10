@@ -23,8 +23,19 @@ All temporary work lives in `tmp/` (relative, not `/tmp`), unless the user says 
 The following tools are canonical and take top priority:
 
 - Use `lx` when fetching documentation, such as remote `.md` or `llms.txt` URLs.
-- Use `fff` instead of grep, rg, and similar tools.
+- For any file search or grep in the current git-indexed directory, use fff tools. Include the known directory or module in the first search. Use definitions_only for declarations. Read more source only when the returned lines need context.
 - Use `ast-grep` for complex or large refactors.
 - Use `agent-browser` to interact with web pages and apps.
 - Use `executor` for MCPs such as Linear and Slack.
   - Search Executor before assuming a tool isn't configured.
+
+## Linear
+
+Mention people as `@<displayName>`, their username from `list_users` (e.g. `@nish.mk`, `@jc`). That's the form that pings.
+Never write `@Full Name` or a profile URL. Both stay plain text and ping no one.
+Read every write back and check each mention kept that form.
+
+## Slack
+
+Send every message as Block Kit: a `blocks` array, with `text` set as the notification fallback. Posts, replies, DMs and scheduled messages alike.
+Mention users as `<@U123>` and groups as `<!subteam^S123>`.

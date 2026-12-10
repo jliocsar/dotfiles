@@ -13,7 +13,6 @@ in
     claude-code
     codex
     droid # was ~/.local/bin (Factory)
-    herdr
     hunk # was npm:hunkdiff
     pi
     jc.plannotator # the release binary, pinned with the Agent VMs' (nix/pkgs/plannotator.nix)

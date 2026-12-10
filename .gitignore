@@ -10,3 +10,6 @@ dotstorage/.claude/themes/delta-one.json
 # Random ahh Claude Code stuff
 dotstorage/.claude/skills/synced/
 dotstorage/.claude/skills/.trash/
+
+# Plannotator keeps removed themes here
+dotstorage/.plannotator/themes/removed/

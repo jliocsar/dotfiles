@@ -11,13 +11,13 @@
 #   1. $XDG_STATE_HOME/theme/{mode,family} — read live by nvim (mode, fs_event)
 #      and quickshell (both)
 #   2. gsettings color-scheme — xdg-desktop-portal-gnome serves it to every app
-#      that asks the portal (ghostty, GTK4, Chrome); herdr follows ghostty
+#      that asks the portal (ghostty, GTK4, Chrome)
 # then rewrites the per-app configs below. niri runs `theme apply` at startup,
 # so a fresh session comes up with the last mode's wallpaper and colors.
 #
 # Not driven from here, since their configs can't branch on a variable: nvim's
 # plugin choice (`enabled` in plugin_spec/onedark.lua vs lush.lua, plus
-# install.colorscheme in init.lua) and herdr's [theme] block. Flip those by
+# install.colorscheme in init.lua). Flip that by
 # hand together with `theme_family`, then run `theme apply`.
 #
 # This command is the single entry point: an OS-panel or auto day/night change

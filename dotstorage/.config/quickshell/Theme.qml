@@ -60,7 +60,7 @@ Singleton {
             }
         },
         "zenbones": {
-            // Muted tiers match herdr's: a step brighter than zenbones.nvim's
+            // Muted tiers are a step brighter than zenbones.nvim's
             // because the blurred bar sits over darker-than-spec surfaces.
             dark: {
                 bg: "#1c1917", panel: "#25211f", panelAlt: "#302b29", border: "#403833", dockBorder: "#3a3a3a", selection: "#3d4042",

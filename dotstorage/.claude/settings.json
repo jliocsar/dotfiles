@@ -93,15 +93,6 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "CROOK_HOOK_SOCKET_PATH=/home/jliocsar/.local/state/crook/hook.sock /home/jliocsar/.local/bin/crook-agent hook",
-            "async": true
-          }
-        ]
       }
     ],
     "SessionEnd": [
@@ -134,16 +125,6 @@
         ]
       },
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/home/jliocsar/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",
@@ -169,50 +150,6 @@
           {
             "type": "command",
             "command": "node '/home/jliocsar/skills/tldraw-offline/inject-server-context.mjs' SubagentStart"
-          }
-        ]
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "CROOK_HOOK_SOCKET_PATH=/home/jliocsar/.local/state/crook/hook.sock /home/jliocsar/.local/bin/crook-agent hook",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "CROOK_HOOK_SOCKET_PATH=/home/jliocsar/.local/state/crook/hook.sock /home/jliocsar/.local/bin/crook-agent hook",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "CROOK_HOOK_SOCKET_PATH=/home/jliocsar/.local/state/crook/hook.sock /home/jliocsar/.local/bin/crook-agent hook",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PostToolBatch": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "CROOK_HOOK_SOCKET_PATH=/home/jliocsar/.local/state/crook/hook.sock /home/jliocsar/.local/bin/crook-agent hook",
-            "async": true
           }
         ]
       }
