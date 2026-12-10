@@ -63,6 +63,10 @@ icon_theme_light=Fluent
 # pi takes a "light/dark" pair of ~/.pi/agent/themes/<family>-<mode>.json.
 pi_settings="$HOME/.pi/agent/settings.json"
 ghostty_config="$HOME/.config/ghostty/config.ghostty"
+# hokum (the notification cards) wears ~/.config/hokum/themes/<family>.kdl, or
+# its built-in Soft for a family with no theme there.
+hokum_config="$HOME/.config/hokum/config.kdl"
+hokum_fallback=soft
 # hunk can't include another file, so its config keeps the prefs
 # above this marker and gets the <family>-<mode> palette pasted below it.
 palette_marker='# >>> theme palette'
@@ -148,11 +152,13 @@ apply_ghostty_theme() {
     esac
     [[ "$mode" == light ]] && background=fafafa
 
-    # --follow-symlinks so the dotstorage link survives the rewrite.
-    sed -i --follow-symlinks \
+    # sed the file the links end at (dotstorage), so the links survive the
+    # rewrite. Not --follow-symlinks: it can't follow home-manager's chain
+    # (~ -> /nix/store/...-home-manager-files/... -> dotstorage) and exits 4.
+    sed -i \
         -e "s|^theme = .*|theme = light:$theme_name Light,dark:$theme_name Dark|" \
         -e "s|^background = .*|background = $background|" \
-        "$ghostty_config"
+        "$(readlink -f "$ghostty_config")"
 
     # ghostty has no `+reload-config` CLI action, but it exports the same
     # action over D-Bus. Fails harmlessly when no ghostty is running.
@@ -186,6 +192,24 @@ apply_claude_settings() {
     done
 }
 
+# hokum's theme file holds both halves (tokens "dark" / "light"), and hokum
+# picks one from the portal's color-scheme, live: the gsettings call above is
+# what flips it. So only a family change touches its config: the `theme` line
+# of config.kdl, which hokum reloads on save. The rest of that file is hokum's
+# own (its settings window rewrites it), so nothing else in it is touched.
+apply_hokum_theme() {
+    local want="$1"
+    [[ -f "$hokum_config" ]] || return 0
+    [[ -f "$HOME/.config/hokum/themes/$want.kdl" ]] || want="$hokum_fallback"
+    grep -qx "theme \"$want\"" "$hokum_config" && return 0
+    if grep -q '^theme "' "$hokum_config"; then
+        # On the file the links end at, in case it's ever linked from dotstorage.
+        sed -i "s|^theme \".*\"|theme \"$want\"|" "$(readlink -f "$hokum_config")"
+    else
+        sed -i "1i theme \"$want\"" "$(readlink -f "$hokum_config")"
+    fi
+}
+
 # The icon theme, live through gsettings.
 apply_icons() {
     local icons="$icon_theme_dark"
@@ -199,10 +223,12 @@ apply_gtk3_flag() {
     local prefer=1
     [[ "$1" == light ]] && prefer=0
     [[ -f "$gtk3_settings" ]] || return 0
-    # --follow-symlinks so the dotstorage link survives the rewrite.
-    sed -i --follow-symlinks \
+    # sed the file the links end at (dotstorage), so the links survive the
+    # rewrite. Not --follow-symlinks: it can't follow home-manager's chain
+    # (~ -> /nix/store/...-home-manager-files/... -> dotstorage) and exits 4.
+    sed -i \
         "s|^gtk-application-prefer-dark-theme=.*|gtk-application-prefer-dark-theme=$prefer|" \
-        "$gtk3_settings"
+        "$(readlink -f "$gtk3_settings")"
 }
 
 # niri includes colors.kdl (optional=true) and live-reloads when it changes.
@@ -352,6 +378,8 @@ apply_mode() {
     apply_icons "$mode" &
     pids+=($!)
     apply_claude_theme "$family" "$mode" "$tui_family" &
+    pids+=($!)
+    apply_hokum_theme "$family" &
     pids+=($!)
     # Only these: a bare `wait` would also wait on notify_ipad's curl.
     wait "${pids[@]}" || true

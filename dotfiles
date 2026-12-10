@@ -60,6 +60,7 @@
 .config/systemd/user/hokum-cards.service
 .local/bin/hokum-cards
 .local/share/hokum-cards/
+.config/hokum/themes/
 .config/autostart/nm-applet.desktop
 .local/bin/waybar-claude-usage
 .local/bin/tlc

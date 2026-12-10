@@ -8,9 +8,10 @@ wyrm's window (niri) and the rex block that sent the card. (JC 12-09: option #2 
                         anyone else (the captain's pings): --block defaults to $REX_BLOCK
 
 Senders never wait: they drop one small JSON file in the spool ($XDG_RUNTIME_DIR/hokum-cards) and
-exit. The service keeps its D-Bus connection open, so a click works however late it comes, for as long
-as the card is up. Cards stay until clicked or dismissed; a new card from the same block replaces its
-old one, so there's at most one per pane.
+exit. The service keeps its D-Bus connection open, so a click works for as long as the card is up.
+Cards go away after hokum's `stay` (5s, ~/.config/hokum/config.kdl; JC 12-10: "they should
+auto-dismiss in five seconds or something"), or on a click; a new card from the same block replaces
+its old one, so there's at most one per pane.
 
 Quiet: no sound while JC's away (poormans-captain's tmp/away/state, away-watch.sh) or at night
 (HOKUM_CARDS_NIGHT, default 23-8). Otherwise the card asks hokum for message-new-instant.
@@ -142,7 +143,8 @@ def serve():
         replaces = by_block.get(block, 0) if block else 0
         args = GLib.Variant('(susssasa{sv}i)', (
             c.get('app') or APPS[src], replaces, icon, title, esc(c.get('body') or ''),
-            ['default', 'Focus'], hints, 0))
+            # -1: hokum's own `stay` decides. 0 meant "never expire" (cards sat there until dismissed).
+            ['default', 'Focus'], hints, -1))
         try:
             (nid,) = bus.call_sync(NAME, PATH, IFACE, 'Notify', args, GLib.VariantType('(u)'),
                                    Gio.DBusCallFlags.NONE, 5000, None).unpack()

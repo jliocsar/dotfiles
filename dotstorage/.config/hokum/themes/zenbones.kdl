@@ -1,0 +1,28 @@
+// Zenbones for Hokum: cards one step raised, the bar/vicinae panel colour
+// (JC 12-10 picked option B of three: window bg / panel / ghostty bg)
+// Soft's layout and look, with Zenbones colours, niri's window radius (12,
+// config.kdl's window-rule) and niri's inactive border (1px, colors.kdl), never
+// the orange focused one. Dark/light follows the system colour scheme, which the
+// `theme` command sets.
+name "Zenbones"
+theme "soft"
+
+tokens {
+    radius 12
+}
+
+tokens "dark" {
+    fill "#25211f"
+    text "#c4cacf"
+    muted "#979fa4"
+    faint "#7a716c"
+    border 1 "#4d4540"
+}
+
+tokens "light" {
+    fill "#e9e4e2"
+    text "#2c363c"
+    muted "#4f5e68"
+    faint "#8e817b"
+    border 1 "#cfc1ba"
+}
