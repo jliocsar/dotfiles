@@ -62,11 +62,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          },
-          {
-            "type": "command",
             "command": "/home/jliocsar/.local/bin/hokum-cards hook",
             "timeout": 3
           }
@@ -103,15 +98,6 @@
             "command": "/home/jliocsar/Projects/agents-scripts/bash/claude-session-metadata end"
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
       }
     ],
     "SessionStart": [
@@ -132,15 +118,6 @@
             "timeout": 5
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
       }
     ],
     "SubagentStart": [
@@ -150,72 +127,6 @@
           {
             "type": "command",
             "command": "node '/home/jliocsar/skills/tldraw-offline/inject-server-context.mjs' SubagentStart"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/home/jliocsar/.local/share/mise/installs/bun/latest/bin/bun /home/jliocsar/.local/share/keel/app/keel-hook.ts",
-            "timeout": 1
           }
         ]
       }
