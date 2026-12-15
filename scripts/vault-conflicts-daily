@@ -10,11 +10,12 @@
 # (tmp/, .trash/) don't count. It posts through poormans-captain's
 # lib/inbox-thread.sh (inbox_post), so it lands in whichever thread the captain
 # pins; the idempotency key is the date, so a second run that day doesn't post again.
-# Env: VAULT_DIR (default ~/vault), CAPTAIN_TOOLS (default ~/Projects/poormans-captain).
+# Env: VAULT_DIR (default: where `vault dir` says, ~/Vault), CAPTAIN_TOOLS (default ~/Projects/poormans-captain).
 # Exit: 0 posted or nothing to post, 1 failed (see the log), 2 usage.
 set -uo pipefail
 
-VAULT_DIR="${VAULT_DIR:-$HOME/vault}"
+# One place decides where the vault is: the vault script beside this one.
+VAULT_DIR="${VAULT_DIR:-$("$(dirname "$(readlink -f "$0")")/vault" dir)}"
 CAPTAIN_TOOLS="${CAPTAIN_TOOLS:-$HOME/Projects/poormans-captain}"
 LOG="${XDG_STATE_HOME:-$HOME/.local/state}/vault-sync.log"
 mkdir -p "$(dirname "$LOG")"
