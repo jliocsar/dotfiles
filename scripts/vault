@@ -56,8 +56,9 @@ default_remote() {
 ensure_identity() {
   # A fresh VM has no ~/.gitconfig: give the clone a local identity so commits work.
   g config user.email >/dev/null 2>&1 && return
-  g config user.name "vault agent ($(hostname -s))"
-  g config user.email "vault-agent@$(hostname -s).local"
+  # julio's GitHub noreply address, as the Agent VMs' other clones use, so commits link to him.
+  g config user.name "JC (vault agent, $(hostname -s))"
+  g config user.email 60270538+jliocsar@users.noreply.github.com
 }
 
 cmd_init() {
