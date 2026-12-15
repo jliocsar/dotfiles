@@ -40,4 +40,31 @@
     Timer.OnCalendar = "*:0/5";
     Install.WantedBy = [ "timers.target" ];
   };
+
+  # Once a day, when vault-sync's conflict copies are waiting, one line with
+  # their names in the captain's pinned inbox thread (poormans-captain's
+  # lib/inbox-thread.sh). None waiting: no post. Log: the same vault-sync.log.
+  systemd.user.services.vault-conflicts = {
+    Unit = {
+      Description = "Post the vault's waiting conflict copies to the captain thread";
+      ConditionPathExists = "%h/vault/.git";
+    };
+    Service = {
+      Type = "oneshot";
+      # git, jq, bun and plannotator, as for vault-sync.
+      Environment = "PATH=${config.home.profileDirectory}/bin:%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin";
+      ExecStart = "%h/.dotfiles/scripts/vault-conflicts-daily";
+      TimeoutStartSec = 120;
+    };
+  };
+
+  # 10:00 local; Persistent catches a day the laptop slept through it.
+  systemd.user.timers.vault-conflicts = {
+    Unit.Description = "Post the vault's waiting conflict copies once a day";
+    Timer = {
+      OnCalendar = "*-*-* 10:00";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 }
