@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# vault-conflicts-daily: once a day, when conflict copies are waiting in the vault,
+# post one line with their names to the captain's pinned inbox thread. None: no post.
+# The laptop's user timer runs it (nix/home/git.nix, next to vault-sync).
+#
+#   vault-conflicts-daily [--dry]   --dry: print the line, don't post it
+#
+# A copy is a tracked "<name> (conflict <date> <time> from remote).<ext>" that
+# vault sync left beside a note when both sides edited it. Ignored folders
+# (tmp/, .trash/) don't count. It posts through poormans-captain's
+# lib/inbox-thread.sh (inbox_post), so it lands in whichever thread the captain
+# pins; the idempotency key is the date, so a second run that day doesn't post again.
+# Env: VAULT_DIR (default ~/vault), CAPTAIN_TOOLS (default ~/Projects/poormans-captain).
+# Exit: 0 posted or nothing to post, 1 failed (see the log), 2 usage.
+set -uo pipefail
+
+VAULT_DIR="${VAULT_DIR:-$HOME/vault}"
+CAPTAIN_TOOLS="${CAPTAIN_TOOLS:-$HOME/Projects/poormans-captain}"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/vault-sync.log"
+mkdir -p "$(dirname "$LOG")"
+log() { printf '%s conflicts: %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; printf '%s\n' "$*" >&2; }
+
+dry=""
+case "${1:-}" in
+  --dry) dry=1 ;;
+  "") ;;
+  *) sed -n '2,15p' "$(readlink -f "$0")" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
+
+[ -d "$VAULT_DIR/.git" ] || { log "no vault at $VAULT_DIR"; exit 1; }
+
+copies=()
+while IFS= read -r -d '' path; do
+  [ -e "$VAULT_DIR/$path" ] && copies+=("$path")
+done < <(git -C "$VAULT_DIR" ls-files -z | grep -z -E ' \(conflict [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{4} from remote\)')
+
+if [ ${#copies[@]} -eq 0 ]; then
+  log "none waiting, nothing posted"
+  exit 0
+fi
+
+n=${#copies[@]}
+list=$(printf '%s, ' "${copies[@]}"); list=${list%, }
+if [ "$n" = 1 ]; then what="1 conflict copy waiting beside its note"; else what="$n conflict copies waiting, each beside its note"; fi
+line="vault: $what (keep what you want, delete the copy): $list"
+
+if [ -n "$dry" ]; then printf '%s\n' "$line"; exit 0; fi
+
+[ -f "$CAPTAIN_TOOLS/lib/inbox-thread.sh" ] || { log "no $CAPTAIN_TOOLS/lib/inbox-thread.sh, can't post: $line"; exit 1; }
+key="vault-conflicts-$(date +%F)"
+# lib/home.sh cds into the captain's home and inbox-thread.sh reads its captain.conf for the thread.
+if res=$(cd "$HOME" && CAPTAIN_HOME="$CAPTAIN_TOOLS" bash -c '. "$1/lib/home.sh" && . "$1/lib/inbox-thread.sh" && inbox_post "$2" "$3"' vault-conflicts "$CAPTAIN_TOOLS" "$line" "$key" 2>>"$LOG"); then
+  log "posted $n ($key): $(printf '%s' "$res" | jq -r '.message_id // empty' 2>/dev/null)"
+else
+  log "posting failed ($key): $line"
+  exit 1
+fi
