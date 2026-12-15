@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# vault: julio's Obsidian vault (github jliocsar/vault) for agents and timers.
+# Every command pulls first; every write commits and pushes after. git is the
+# sync and the history; nothing is ever forced.
+#
+#   vault find <text>                     notes whose name or text matches (case-insensitive)
+#   vault read <note>                     print a note
+#   vault path <note>                     its absolute path (edit it, then: vault sync -m "...")
+#   vault new <title> [--dir notes] [--tag t]...   body on stdin; prints the new path
+#   vault append <note>                   stdin goes at the end of the note
+#   vault tasks [--list name] [--done]    open (or done) tasks, as  list:line: - [ ] text
+#   vault task add <text> [--list inbox]  a "- [ ] text" line in tasks/<list>.md
+#   vault task done <text> [--list name]  check off the one open task that contains <text>
+#   vault sync [-m message]               commit everything, merge origin/main, push
+#   vault status                          ahead/behind, uncommitted files, conflict copies
+#   vault init                            clone the vault if it isn't there
+#
+# <note> is a path inside the vault (".md" optional) or a note name, matched
+# case-insensitively, exact name first, then a unique substring.
+# Env: VAULT_DIR (default ~/vault), VAULT_REMOTE (for init), VAULT_NO_PULL=1.
+# Exit: 0 ok, 1 failed (sync: see log), 2 usage, 3 conflict kept both sides
+# (done, but someone should look), 4 not found / ambiguous, 5 already exists.
+set -uo pipefail
+
+VAULT_DIR="${VAULT_DIR:-$HOME/vault}"
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/vault-sync.log"
+mkdir -p "$(dirname "$LOG")"
+
+say() { printf '%s\n' "$*" >&2; }
+# The log file gets every line; the terminal only when you ran "vault sync" or set VAULT_VERBOSE=1.
+log() {
+  printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"
+  if [ -n "${VAULT_VERBOSE:-}" ]; then printf '%s\n' "$*" >&2; fi
+}
+die() { local code="$1"; shift; say "vault: $*"; exit "$code"; }
+usage() { sed -n '2,22p' "$(readlink -f "$0")" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+notify() {
+  # A person should see this: a desktop toast where there is one, the log always.
+  printf '%s NOTICE: %s\n' "$(date '+%F %T')" "$*" >>"$LOG"
+  say "vault: $*"
+  command -v notify-send >/dev/null 2>&1 && notify-send -u critical "vault" "$*" 2>/dev/null || true
+}
+g() { git -C "$VAULT_DIR" "$@"; }
+eol_missing() { [ -s "$1" ] && [ -n "$(tail -c1 "$1")" ]; }
+
+# --- setup ---------------------------------------------------------------
+
+default_remote() {
+  if [ -n "${VAULT_REMOTE:-}" ]; then echo "$VAULT_REMOTE"
+  # exe.dev Agent VMs reach the repo through the jliocsar-vault github integration (no token on the box).
+  elif getent hosts jliocsar-vault.int.exe.xyz >/dev/null 2>&1; then echo "https://jliocsar-vault.int.exe.xyz/jliocsar/vault.git"
+  else echo "git@github.com:jliocsar/vault.git"; fi
+}
+
+ensure_identity() {
+  # A fresh VM has no ~/.gitconfig: give the clone a local identity so commits work.
+  g config user.email >/dev/null 2>&1 && return
+  g config user.name "vault agent ($(hostname -s))"
+  g config user.email "vault-agent@$(hostname -s).local"
+}
+
+cmd_init() {
+  if [ -d "$VAULT_DIR/.git" ]; then say "vault: already at $VAULT_DIR"; ensure_identity; return 0; fi
+  git clone -q "$(default_remote)" "$VAULT_DIR" || die 1 "clone of $(default_remote) failed"
+  ensure_identity
+  say "vault: cloned into $VAULT_DIR"
+}
+
+need_vault() {
+  [ -d "$VAULT_DIR/.git" ] || die 1 "no vault at $VAULT_DIR (run: vault init)"
+  ensure_identity
+}
+
+# One lock per clone: the timer, agents and julio's commands never interleave.
+lock() {
+  exec 9>"$VAULT_DIR/.git/vault.lock"
+  flock -w "${1:-60}" 9 || die 1 "another vault command is still running (lock: $VAULT_DIR/.git/vault.lock)"
+}
+
+# --- sync ----------------------------------------------------------------
+
+# Both sides changed the same file: keep ours (the local edit) in place and
+# theirs (the remote edit) as a conflict copy beside it, like Obsidian Sync's
+# "conflicted copy". An edit beats a delete. Nothing is dropped, no markers.
+keep_both() {
+  local stamp path stages dir base stem ext copy n=0
+  stamp="$(date '+%Y-%m-%d %H%M')"
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    stages="$(g ls-files -u -- "$path" | awk '{print $3}' | sort -u | tr -d '\n')"
+    case "$stages" in
+      *2*3*)
+        dir="$(dirname "$path")"; base="$(basename "$path")"
+        if [[ "$base" == *.* && "$base" != .* ]]; then stem="${base%.*}"; ext=".${base##*.}"; else stem="$base"; ext=""; fi
+        copy="$stem (conflict $stamp from remote)$ext"; [ "$dir" != "." ] && copy="$dir/$copy"
+        g show ":3:$path" >"$VAULT_DIR/$copy" && g show ":2:$path" >"$VAULT_DIR/$path" || return 1
+        g add -- "$path" "$copy" || return 1
+        log "conflict: $path: kept the local edit, the remote one is in \"$copy\""
+        ;;
+      *3*) g checkout --theirs -- "$path" && g add -- "$path" || return 1
+           log "conflict: $path: deleted here, edited there: kept the edit" ;;
+      *2*) g checkout --ours -- "$path" && g add -- "$path" || return 1
+           log "conflict: $path: edited here, deleted there: kept the edit" ;;
+      *) return 1 ;;
+    esac
+    n=$((n + 1))
+  done < <(g diff --name-only --diff-filter=U)
+  [ -z "$(g diff --name-only --diff-filter=U)" ] || return 1
+  g commit -q --no-edit -m "vault-sync: kept both sides of $n conflicting file(s)" || return 1
+  CONFLICTS=$n
+}
+
+# commit local edits -> merge origin/main (never rebase) -> push.
+# Commit first: a pull onto uncommitted edits to a file the remote also changed
+# refuses to run, and the edit would sit there tick after tick.
+do_sync() {
+  local message="${1:-}" tries=0
+  CONFLICTS=0
+  if [ -f "$VAULT_DIR/.git/MERGE_HEAD" ] || [ -n "$(g diff --name-only --diff-filter=U)" ]; then
+    notify "$VAULT_DIR is in the middle of a merge someone left. not touching it; finish or abort it by hand."
+    return 1
+  fi
+
+  g add -A || return 1
+  if ! g diff --cached --quiet; then
+    if [ -z "$message" ]; then
+      message="$(cd "$VAULT_DIR" && "$HERE/haiku-commit-msg" \
+        --repo "julio's personal Obsidian vault (markdown notes, tasks, saved sources)" \
+        --hint "naming the notes or folders touched" \
+        --fallback "vault: sync")"
+    fi
+    g commit -q -m "$message" || return 1
+    log "committed: $message"
+  fi
+
+  while :; do
+    tries=$((tries + 1))
+    if ! g fetch -q origin; then log "fetch failed (offline?); local commits stay, next sync retries"; return 1; fi
+    if g rev-parse -q --verify origin/main >/dev/null && ! g merge-base --is-ancestor origin/main HEAD; then
+      if ! g merge -q --no-edit origin/main >>"$LOG" 2>&1; then
+        if ! keep_both; then
+          g merge --abort 2>/dev/null
+          notify "merge with origin/main failed in a way I can't untangle safely. aborted, local commits kept. see $LOG"
+          return 1
+        fi
+      fi
+    fi
+    if g rev-parse -q --verify origin/main >/dev/null && [ "$(g rev-parse HEAD)" = "$(g rev-parse origin/main)" ]; then break; fi
+    if g push -q origin HEAD:main 2>>"$LOG"; then log "pushed $(g rev-parse --short HEAD)"; break; fi
+    # Someone pushed in between: merge again, never force.
+    [ "$tries" -lt 3 ] || { log "push rejected 3 times; next sync retries"; return 1; }
+  done
+
+  if [ "$CONFLICTS" -gt 0 ]; then
+    notify "$CONFLICTS file(s) changed on both sides, kept both: an edit beats a delete, two edits leave a \"(conflict ... from remote)\" copy next to the note. vault status lists them."
+    return 3
+  fi
+}
+
+pull_first() {
+  [ "${VAULT_NO_PULL:-}" = 1 ] && return 0
+  do_sync "" || { local rc=$?; [ "$rc" = 3 ] && return 0; say "vault: sync before this failed (rc $rc), going on with the local copy"; }
+}
+
+after_write() {
+  # $1: the sync's exit code
+  [ "$1" = 0 ] || [ "$1" = 3 ] || say "vault: saved locally, but the push failed (rc $1); the timer retries"
+}
+
+# --- notes ---------------------------------------------------------------
+
+notes_named() {
+  (cd "$VAULT_DIR" && find . -path ./.git -prune -o -path ./.obsidian -prune -o -path ./.trash -prune -o -type f -iname "$1" -print | sed 's|^\./||')
+}
+
+resolve() {
+  local q="$1" hits p name
+  for p in "$q" "$q.md"; do [ -f "$VAULT_DIR/$p" ] && { echo "$VAULT_DIR/$p"; return 0; }; done
+  name="$(basename "${q%.md}")"
+  hits="$(notes_named "$name.md")"
+  [ -n "$hits" ] || hits="$(notes_named "*$name*.md")"
+  case "$(printf '%s' "$hits" | grep -c .)" in
+    1) echo "$VAULT_DIR/$hits" ;;
+    0) die 4 "no note matches \"$q\"" ;;
+    *) say "vault: \"$q\" matches more than one note, say which:"; printf '%s\n' "$hits" >&2; exit 4 ;;
+  esac
+}
+
+rel() { printf '%s\n' "${1#"$VAULT_DIR"/}"; }
+
+filename_for() {
+  # Obsidian can't link names with # ^ [ ] | and no OS likes / \ : * ? " < >
+  printf '%s' "$1" | sed -e 's/[][#^|\\/:*?"<>]/-/g' -e 's/^[[:space:].]*//' -e 's/[[:space:].]*$//'
+}
+
+cmd_find() {
+  [ $# -ge 1 ] || usage
+  local q="$*"
+  pull_first
+  notes_named "*$q*" | sed 's|$|  (name)|'
+  cd "$VAULT_DIR" || exit 1
+  if command -v rg >/dev/null 2>&1; then
+    rg -n -i -F --glob '!.obsidian' --glob '!.trash' --max-columns 200 -- "$q" . | sed 's|^\./||'
+  else
+    grep -rn -i -F --exclude-dir=.git --exclude-dir=.obsidian --exclude-dir=.trash -- "$q" . | cut -c1-240 | sed 's|^\./||'
+  fi
+  return 0
+}
+
+cmd_read() { [ $# -eq 1 ] || usage; pull_first; local p; p="$(resolve "$1")" || exit $?; cat "$p"; }
+cmd_path() { [ $# -eq 1 ] || usage; pull_first; resolve "$1"; }
+
+cmd_new() {
+  local title="" dir="notes" tags=() body="" name path
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir) dir="$2"; shift 2 ;;
+      --tag) tags+=("$(printf '%s' "$2" | tr 'A-Z ' 'a-z-')"); shift 2 ;;
+      -*) usage ;;
+      *) title="${title:+$title }$1"; shift ;;
+    esac
+  done
+  [ -n "$title" ] || title="$(date '+%Y-%m-%d %H%M')"
+  [ -t 0 ] || body="$(cat)"
+  pull_first
+  name="$(filename_for "$title")"; [ -n "$name" ] || die 2 "that title has nothing usable for a file name"
+  path="$VAULT_DIR/$dir/$name.md"
+  [ -e "$path" ] && die 5 "$(rel "$path") already exists (vault append, or another title)"
+  mkdir -p "$(dirname "$path")"
+  {
+    echo "---"
+    echo "created: $(date '+%Y-%m-%dT%H:%M')"
+    if [ ${#tags[@]} -gt 0 ]; then echo "tags: [$(IFS=,; echo "${tags[*]}" | sed 's/,/, /g')]"; fi
+    echo "---"
+    if [ -n "$body" ]; then printf '\n%s\n' "$body"; fi
+  } >"$path"
+  do_sync "note: add $dir/$name"; local rc=$?
+  rel "$path"; after_write $rc
+}
+
+cmd_append() {
+  [ $# -eq 1 ] || usage
+  [ -t 0 ] && die 2 "pipe the text to append on stdin"
+  local text path; text="$(cat)"
+  pull_first
+  path="$(resolve "$1")" || exit $?
+  # Start on a new line, never glue onto the note's last line.
+  if eol_missing "$path"; then echo >>"$path"; fi
+  printf '%s\n' "$text" >>"$path"
+  do_sync "note: append to $(rel "$path")"; local rc=$?
+  rel "$path"; after_write $rc
+}
+
+# --- tasks ---------------------------------------------------------------
+
+task_file() { echo "$VAULT_DIR/tasks/$(filename_for "${1:-inbox}").md"; }
+
+task_files() {
+  # $1: a list name, or empty for every list
+  if [ -n "$1" ]; then local f; f="$(task_file "$1")"; [ -f "$f" ] || die 4 "no task list $(rel "$f")"; echo "$f"
+  else find "$VAULT_DIR/tasks" -name '*.md' 2>/dev/null | sort; fi
+}
+
+cmd_tasks() {
+  local list="" mark=' ' f
+  while [ $# -gt 0 ]; do
+    case "$1" in --list) list="$2"; shift 2 ;; --done) mark='x'; shift ;; *) usage ;; esac
+  done
+  pull_first
+  task_files "$list" | while IFS= read -r f; do
+    grep -n -E "^[[:space:]]*[-*] \[[$mark]\] " "$f" | sed "s|^|$(basename "$f" .md):|"
+  done
+  return 0
+}
+
+cmd_task() {
+  local sub="${1:-}"; shift || true
+  local list="" text="" rc f hits n
+  while [ $# -gt 0 ]; do
+    case "$1" in --list) list="$2"; shift 2 ;; -*) usage ;; *) text="${text:+$text }$1"; shift ;; esac
+  done
+  [ -n "$text" ] || usage
+  case "$sub" in
+    add)
+      pull_first
+      f="$(task_file "${list:-inbox}")"; mkdir -p "$(dirname "$f")"
+      [ -f "$f" ] || printf '# %s\n\n' "${list:-inbox}" >"$f"
+      if eol_missing "$f"; then echo >>"$f"; fi
+      printf -- '- [ ] %s\n' "$text" >>"$f"
+      do_sync "task: add to $(basename "$f" .md): $text"; rc=$?
+      echo "$(basename "$f" .md): - [ ] $text"; after_write $rc
+      ;;
+    done)
+      pull_first
+      hits="$(task_files "$list" | while IFS= read -r f; do
+        grep -n -i -F -- "$text" "$f" | grep -E '^[0-9]+:[[:space:]]*[-*] \[ \] ' | sed "s|^|$f:|"
+      done)"
+      case "$(printf '%s' "$hits" | grep -c .)" in
+        0) die 4 "no open task contains \"$text\"" ;;
+        1) ;;
+        *) say "vault: more than one open task contains \"$text\", say which (--list, or more words):"
+           printf '%s\n' "$hits" | sed "s|^$VAULT_DIR/tasks/||" >&2; exit 4 ;;
+      esac
+      f="${hits%%:*}"; n="${hits#*:}"; n="${n%%:*}"
+      sed -i "${n}s/\[ \]/[x]/" "$f"
+      do_sync "task: done in $(basename "$f" .md): $text"; rc=$?
+      sed -n "${n}p" "$f" | sed "s|^|$(basename "$f" .md):|"; after_write $rc
+      ;;
+    *) usage ;;
+  esac
+}
+
+cmd_status() {
+  g fetch -q origin 2>/dev/null || say "vault: fetch failed, showing the last known remote"
+  echo "dir: $VAULT_DIR"
+  echo "ahead/behind origin/main: $(g rev-list --left-right --count HEAD...origin/main 2>/dev/null | tr '\t' '/')"
+  echo "uncommitted:"; g status --porcelain | sed 's/^/  /'
+  echo "conflict copies:"; notes_named '* (conflict * from remote)*' | sed 's/^/  /'
+  echo "last sync log:"; tail -n 5 "$LOG" 2>/dev/null | sed 's/^/  /'
+}
+
+# --- main ----------------------------------------------------------------
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  init) cmd_init ;;
+  sync)
+    VAULT_VERBOSE=1
+    need_vault
+    msg="" timer=""
+    while [ $# -gt 0 ]; do case "$1" in -m) msg="$2"; shift 2 ;; --timer) timer=1; shift ;; *) usage ;; esac; done
+    if [ -n "$timer" ]; then
+      # A tick that finds the vault busy just skips; the next one catches up.
+      exec 9>"$VAULT_DIR/.git/vault.lock"; flock -w 20 9 || { log "busy, skipped this tick"; exit 0; }
+    else lock; fi
+    do_sync "$msg"
+    ;;
+  status) need_vault; cmd_status ;;
+  find|read|path|new|append|tasks|task)
+    need_vault; lock
+    "cmd_$cmd" "$@"
+    ;;
+  -h|--help|help|"") usage ;;
+  *) say "vault: unknown command $cmd"; usage ;;
+esac

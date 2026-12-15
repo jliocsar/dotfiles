@@ -85,42 +85,23 @@ my $MY_ROOT = "$HOME/".ROOT;
 my $DOTSTORAGE = "$MY_ROOT/dotstorage";
 my $DOTFILES_CACHE_PATH = "$MY_ROOT/dotfiles";
 
-# The commit message for the staged changes, written by Haiku through `claude -p`:
-# the rules go in the system prompt, the diff goes in on stdin. Falls back to
+# The commit message for the staged changes, written by Haiku: the shared
+# scripts/haiku-commit-msg (vault-sync uses it too). It always prints one line,
 # 'sync' when claude fails, times out or answers nothing.
 sub dotfiles_commit_message {
     my $fallback = "sync";
 
-    $ENV{DOTFILES_COMMIT_SYSTEM_PROMPT} = join(" ",
-        "You write git commit messages for a personal dotfiles repository.",
-        "The user message is the staged diff, its --stat summary first; a long diff is cut short.",
-        "Reply with one line under 60 characters saying what changed,",
-        "naming the tools touched (niri, zsh, claude, quickshell...).",
-        "Nothing else: no body, no preamble, no quotes, no code fences.",
-    );
+    open(my $fh, "-|",
+        "$MY_ROOT/scripts/haiku-commit-msg",
+        "--repo", "a personal dotfiles repository",
+        "--hint", "naming the tools touched (niri, zsh, claude, quickshell...)",
+        "--fallback", $fallback,
+    ) or return $fallback;
+    my $message = <$fh>;
+    close($fh);
+    return $fallback unless defined $message;
 
-    # The stat always goes in; the patch is cut at 20KB so Haiku stays fast.
-    # --setting-sources '' skips settings, hooks and plugins: ~2s instead of ~7s.
-    my $command = join(" ",
-        "{ git diff --cached --stat; echo; git diff --cached | head -c 20000; }",
-        "| timeout 30 claude -p",
-        "--model haiku",
-        "--tools ''",
-        "--strict-mcp-config",
-        "--disable-slash-commands",
-        "--no-session-persistence",
-        "--setting-sources ''",
-        "--system-prompt \"\$DOTFILES_COMMIT_SYSTEM_PROMPT\"",
-        "2>/dev/null",
-    );
-    my $message = `$command`;
-    return $fallback unless $? == 0 && defined $message;
-
-    $message =~ s/^\s*```\w*\s*\n//;
-    $message =~ s/\n\s*```\s*$//;
     $message =~ s/^\s+|\s+$//g;
-    ($message) = split /\n/, $message;
-
     return $message eq "" ? $fallback : $message;
 }
 

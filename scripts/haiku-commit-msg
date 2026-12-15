@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# haiku-commit-msg: one commit message line for the staged diff of the repo
+# you're in, written by Haiku through `claude -p`. Shared by `dotfiles sync`
+# (dotfiles.pl) and vault-sync, so there's one copy of this.
+#
+#   haiku-commit-msg [--repo "<what the repo is>"] [--hint "<extra rule>"] [--fallback <msg>]
+#
+# The rules go in the system prompt, the diff goes in on stdin: its --stat
+# first, then the patch cut at 20KB so Haiku stays fast. Always prints exactly
+# one line and exits 0: the fallback ("sync" by default) when claude fails,
+# times out (30s) or answers nothing.
+set -uo pipefail
+
+repo="a git repository"
+hint=""
+fallback="sync"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) repo="$2"; shift 2 ;;
+    --hint) hint="$2"; shift 2 ;;
+    --fallback) fallback="$2"; shift 2 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "haiku-commit-msg: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+
+system_prompt="You write git commit messages for $repo. \
+The user message is the staged diff, its --stat summary first; a long diff is cut short. \
+Reply with one line under 60 characters saying what changed${hint:+, $hint}. \
+Nothing else: no body, no preamble, no quotes, no code fences."
+
+# --setting-sources '' skips settings, hooks and plugins: ~2s instead of ~7s.
+message=$(
+  { git diff --cached --stat; echo; git diff --cached | head -c 20000; } |
+    timeout 30 claude -p \
+      --model haiku \
+      --tools '' \
+      --strict-mcp-config \
+      --disable-slash-commands \
+      --no-session-persistence \
+      --setting-sources '' \
+      --system-prompt "$system_prompt" \
+      2>/dev/null
+) || message=""
+
+# Drop a code fence around the answer, trim, keep the first non-empty line.
+message=$(printf '%s\n' "$message" | sed -e '/^[[:space:]]*```/d' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed -n '/./{p;q;}')
+
+printf '%s\n' "${message:-$fallback}"
