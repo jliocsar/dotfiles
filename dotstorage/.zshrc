@@ -10,9 +10,22 @@ if [[ -n "$INFISICAL_PERSONAL_PROJECT_ID" ]]; then
   if [[ -z "$(find "$infisical_cache" -mmin -60 2>/dev/null)" ]]; then
     # stdin from /dev/null: an expired session makes infisical start an interactive
     # login that waits on the tty forever, invisible because output is redirected.
-    timeout 10 infisical export --projectId="$INFISICAL_PERSONAL_PROJECT_ID" --env=prod --format=dotenv-export --silent < /dev/null > "$infisical_cache.tmp" 2>/dev/null \
-      && mv "$infisical_cache.tmp" "$infisical_cache" \
-      || { rm -f "$infisical_cache.tmp"; echo "infisical: fetch failed (run \`infisical login\`), using stale cache" >&2; }
+    # stderr is kept only to tell why it failed, never printed. the session lives in the
+    # login keyring: a shell born before the desktop login unlocks it (rex restores its
+    # blocks at boot, before login) fails on the keyring, which is not a logout.
+    if infisical_err=$(timeout 10 infisical export --projectId="$INFISICAL_PERSONAL_PROJECT_ID" --env=prod --format=dotenv-export --silent < /dev/null 2>&1 > "$infisical_cache.tmp"); then
+      mv "$infisical_cache.tmp" "$infisical_cache"
+    else
+      rm -f "$infisical_cache.tmp"
+      if [[ $infisical_err == *keyring* ]]; then
+        echo "infisical: keyring locked (log in to the desktop first, then open a new shell), using stale cache" >&2
+      elif [[ $infisical_err == *"No valid login session"* ]]; then
+        echo "infisical: logged out (run \`infisical login\`), using stale cache" >&2
+      else
+        echo "infisical: fetch failed (network or timeout?), using stale cache" >&2
+      fi
+    fi
+    unset infisical_err
   fi
   [[ -f "$infisical_cache" ]] && . "$infisical_cache"
   unset infisical_cache
