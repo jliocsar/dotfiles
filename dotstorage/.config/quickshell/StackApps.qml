@@ -17,7 +17,8 @@ PopupWindow {
         { id: "chrome-nomhllgmkmogdcjhfmobcphkpkfjngnb-Default", label: "Sidetone" },
         { id: "chrome-ejankpknldjldgbnohdllbnedpmnocam-Default", label: "Tigris" },
         { id: "chrome-lkedekakimjelhmafifopephobkjkpch-Default", label: "Executor" },
-        { id: "chrome-kbdhpemeclgiggljbfcmlnmibnmolaih-Default", label: "Cloudflare" }
+        { id: "chrome-kbdhpemeclgiggljbfcmlnmibnmolaih-Default", label: "Cloudflare" },
+        { id: "chrome-jdjpcdiaaobkecnomhigffiaodjnlmib-Default", label: "TypeSafe" }
     ]
     readonly property int columns: 3
     readonly property int tileWidth: 84
