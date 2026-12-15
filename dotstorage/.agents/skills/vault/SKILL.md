@@ -29,7 +29,8 @@ echo "text" | ~/.dotfiles/scripts/vault append <note>      # adds at the end, on
 ~/.dotfiles/scripts/vault task done <text> [--list name]   # checks off the one open task containing <text>
 ~/.dotfiles/scripts/vault sync [-m "what changed"]         # commit everything, merge, push
 ~/.dotfiles/scripts/vault status                           # ahead/behind, uncommitted files, conflict copies, last log lines
-~/.dotfiles/scripts/vault init                             # clone it to ~/vault if it isn't there (a fresh VM)
+~/.dotfiles/scripts/vault init                             # clone it to ~/Vault if it isn't there (a fresh VM)
+~/.dotfiles/scripts/vault dir                              # where the vault is: ~/Vault (an older VM clone stays at ~/vault)
 ```
 
 To change a note in the middle (not just append): `vault path <note>`, edit that file with your normal file tools, then `vault sync -m "<one line: what you changed>"`. Do it in one go, so the 5-minute timer doesn't commit a half-done edit.

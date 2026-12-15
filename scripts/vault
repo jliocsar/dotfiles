@@ -14,15 +14,23 @@
 #   vault sync [-m message]               commit everything, merge origin/main, push
 #   vault status                          ahead/behind, uncommitted files, conflict copies
 #   vault init                            clone the vault if it isn't there
+#   vault dir                             print the vault's directory (no pull)
 #
 # <note> is a path inside the vault (".md" optional) or a note name, matched
 # case-insensitively, exact name first, then a unique substring.
-# Env: VAULT_DIR (default ~/vault), VAULT_REMOTE (for init), VAULT_NO_PULL=1.
+# Env: VAULT_DIR (default ~/Vault; an older clone at ~/vault is used while
+# ~/Vault doesn't exist), VAULT_REMOTE (for init), VAULT_NO_PULL=1.
 # Exit: 0 ok, 1 failed (sync: see log), 2 usage, 3 conflict kept both sides
 # (done, but someone should look), 4 not found / ambiguous, 5 already exists.
 set -uo pipefail
 
-VAULT_DIR="${VAULT_DIR:-$HOME/vault}"
+# ~/Vault, like the laptop's other top dirs. A clone made before the rename
+# (an Agent VM's ~/vault) keeps working where it is.
+old_path=""
+if [ -z "${VAULT_DIR:-}" ]; then
+  VAULT_DIR="$HOME/Vault"
+  if [ ! -e "$VAULT_DIR" ] && [ -d "$HOME/vault/.git" ]; then VAULT_DIR="$HOME/vault"; old_path=1; fi
+fi
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 LOG="${XDG_STATE_HOME:-$HOME/.local/state}/vault-sync.log"
 mkdir -p "$(dirname "$LOG")"
@@ -33,8 +41,10 @@ log() {
   printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"
   if [ -n "${VAULT_VERBOSE:-}" ]; then printf '%s\n' "$*" >&2; fi
 }
+# One line per run, so a box still on the old path shows in the log.
+if [ -n "$old_path" ]; then log "using the old path $VAULT_DIR (no ~/Vault here)"; fi
 die() { local code="$1"; shift; say "vault: $*"; exit "$code"; }
-usage() { sed -n '2,22p' "$(readlink -f "$0")" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,24p' "$(readlink -f "$0")" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 notify() {
   # A person should see this: a desktop toast where there is one, the log always.
   printf '%s NOTICE: %s\n' "$(date '+%F %T')" "$*" >>"$LOG"
@@ -68,7 +78,19 @@ ensure_identity() {
 
 cmd_init() {
   if [ -d "$VAULT_DIR/.git" ]; then say "vault: already at $VAULT_DIR"; ensure_identity; return 0; fi
-  timeout 300 git clone -q "$(default_remote)" "$VAULT_DIR" || die 1 "clone of $(default_remote) failed"
+  [ -e "$VAULT_DIR" ] && die 1 "$VAULT_DIR is there but isn't a git clone; not touching it"
+  # Clone beside it, then rename: a failed or killed clone never leaves a half
+  # vault where the timers look.
+  local parent tmp
+  parent="$(dirname "$VAULT_DIR")"; mkdir -p "$parent"
+  tmp="$(mktemp -d "$parent/.vault-clone.XXXXXX")" || die 1 "can't make a temp dir in $parent"
+  if ! timeout 300 git clone -q "$(default_remote)" "$tmp/v"; then
+    rm -rf "$tmp"; die 1 "clone of $(default_remote) failed"
+  fi
+  if ! mv -T "$tmp/v" "$VAULT_DIR"; then
+    rm -rf "$tmp"; die 1 "$VAULT_DIR showed up during the clone; left it alone"
+  fi
+  rmdir "$tmp"
   ensure_identity
   say "vault: cloned into $VAULT_DIR"
 }
@@ -331,6 +353,7 @@ cmd_status() {
 cmd="${1:-}"; shift || true
 case "$cmd" in
   init) cmd_init ;;
+  dir) echo "$VAULT_DIR" ;;
   sync)
     VAULT_VERBOSE=1
     need_vault

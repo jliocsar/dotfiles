@@ -1,6 +1,11 @@
 # was base:git-config
 { ... }:
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   programs.git = {
     enable = true;
@@ -14,14 +19,14 @@
     };
   };
 
-  # julio's Obsidian vault, on the laptop only (the Agent VMs don't import this module) (~/vault, github jliocsar/vault): commit what changed,
+  # julio's Obsidian vault, on the laptop only (the Agent VMs don't import this module) (~/Vault, github jliocsar/vault): commit what changed,
   # merge origin/main, push, every 5 min. Haiku writes the commit message.
   # A conflict keeps both versions (a "(conflict ... from remote)" copy) and
   # sends a toast; nothing is ever forced. Log: ~/.local/state/vault-sync.log.
   systemd.user.services.vault-sync = {
     Unit = {
       Description = "Sync the Obsidian vault with git";
-      ConditionPathExists = "%h/vault/.git";
+      ConditionPathExists = "%h/Vault/.git";
     };
     Service = {
       Type = "oneshot";
@@ -41,13 +46,39 @@
     Install.WantedBy = [ "timers.target" ];
   };
 
+  # A fresh install gets the vault cloned to ~/Vault, so the timers above have
+  # something to sync. `vault init` clones beside it and then renames, so a
+  # failed or killed clone leaves nothing behind. It never touches a vault
+  # that's already there (~/Vault, or an old ~/vault). No ssh key or network
+  # yet: a warning, the switch goes on, and the next switch (or
+  # `~/.dotfiles/scripts/vault init`) tries again.
+  home.activation.cloneVault = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ ! -e "$HOME/Vault" && ! -d "$HOME/vault/.git" ]]; then
+      run env \
+        PATH="${
+          lib.makeBinPath [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.git
+            pkgs.openssh
+            pkgs.getent
+            pkgs.hostname
+          ]
+        }:$PATH" \
+        GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15" \
+        VAULT_DIR="$HOME/Vault" \
+        ${pkgs.bash}/bin/bash ${../../scripts/vault} init \
+        || warnEcho "couldn't clone jliocsar/vault into ~/Vault (no ssh key or network yet?): run ~/.dotfiles/scripts/vault init once it works"
+    fi
+  '';
+
   # Once a day, when vault-sync's conflict copies are waiting, one line with
   # their names in the captain's pinned inbox thread (poormans-captain's
   # lib/inbox-thread.sh). None waiting: no post. Log: the same vault-sync.log.
   systemd.user.services.vault-conflicts = {
     Unit = {
       Description = "Post the vault's waiting conflict copies to the captain thread";
-      ConditionPathExists = "%h/vault/.git";
+      ConditionPathExists = "%h/Vault/.git";
     };
     Service = {
       Type = "oneshot";
