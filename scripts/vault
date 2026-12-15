@@ -42,6 +42,11 @@ notify() {
   command -v notify-send >/dev/null 2>&1 && notify-send -u critical "vault" "$*" 2>/dev/null || true
 }
 g() { git -C "$VAULT_DIR" "$@"; }
+# Network steps get a deadline: a stalled ssh to github once held the lock for
+# 10 minutes and every timer tick skipped. A timed-out step is just a failed
+# sync; the next one retries.
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3}"
+gnet() { timeout 90 git -C "$VAULT_DIR" "$@"; }
 eol_missing() { [ -s "$1" ] && [ -n "$(tail -c1 "$1")" ]; }
 
 # --- setup ---------------------------------------------------------------
@@ -63,7 +68,7 @@ ensure_identity() {
 
 cmd_init() {
   if [ -d "$VAULT_DIR/.git" ]; then say "vault: already at $VAULT_DIR"; ensure_identity; return 0; fi
-  git clone -q "$(default_remote)" "$VAULT_DIR" || die 1 "clone of $(default_remote) failed"
+  timeout 300 git clone -q "$(default_remote)" "$VAULT_DIR" || die 1 "clone of $(default_remote) failed"
   ensure_identity
   say "vault: cloned into $VAULT_DIR"
 }
@@ -137,7 +142,7 @@ do_sync() {
 
   while :; do
     tries=$((tries + 1))
-    if ! g fetch -q origin; then log "fetch failed (offline?); local commits stay, next sync retries"; return 1; fi
+    if ! gnet fetch -q origin; then log "fetch failed (offline?); local commits stay, next sync retries"; return 1; fi
     if g rev-parse -q --verify origin/main >/dev/null && ! g merge-base --is-ancestor origin/main HEAD; then
       if ! g merge -q --no-edit origin/main >>"$LOG" 2>&1; then
         if ! keep_both; then
@@ -148,7 +153,7 @@ do_sync() {
       fi
     fi
     if g rev-parse -q --verify origin/main >/dev/null && [ "$(g rev-parse HEAD)" = "$(g rev-parse origin/main)" ]; then break; fi
-    if g push -q origin HEAD:main 2>>"$LOG"; then log "pushed $(g rev-parse --short HEAD)"; break; fi
+    if gnet push -q origin HEAD:main 2>>"$LOG"; then log "pushed $(g rev-parse --short HEAD)"; break; fi
     # Someone pushed in between: merge again, never force.
     [ "$tries" -lt 3 ] || { log "push rejected 3 times; next sync retries"; return 1; }
   done
@@ -313,7 +318,7 @@ cmd_task() {
 }
 
 cmd_status() {
-  g fetch -q origin 2>/dev/null || say "vault: fetch failed, showing the last known remote"
+  gnet fetch -q origin 2>/dev/null || say "vault: fetch failed, showing the last known remote"
   echo "dir: $VAULT_DIR"
   echo "ahead/behind origin/main: $(g rev-list --left-right --count HEAD...origin/main 2>/dev/null | tr '\t' '/')"
   echo "uncommitted:"; g status --porcelain | sed 's/^/  /'
