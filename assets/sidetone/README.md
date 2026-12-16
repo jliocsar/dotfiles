@@ -15,3 +15,5 @@ Source and renderer: ~/Projects/sidetone-research. Send with `sidetone-ping <sen
 | pie.png | pie (the fish pie from its README) |
 | hapana.png | Work (Hapana spark), Steel's work pings |
 | generic.png | every other personal project |
+| flint.png | Flint: the glorp-proto clover, bot-avatars default colour (stored avatar, JC 12-16) |
+| steel.png | Steel: the glorp-proto mech, bot-avatars default colour (stored avatar, JC 12-16) |
