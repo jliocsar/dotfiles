@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-#MISE description="Build wyrm's main on the personal Agent VM and install that binary here"
+#MISE description="Build wyrm's main on the wyrm build VM and install that binary here"
 #MISE dir="/tmp"
 set -euo pipefail
 
-# wyrm builds don't run on the laptop anymore. The personal Agent VM builds origin/main for glibc 2.39 (this
+# wyrm builds don't run on the laptop anymore. The wyrm build VM (jc-agent-vm-wyrm) builds origin/main for glibc 2.39 (this
 # laptop's Ubuntu 24.04) with cargo-zigbuild, then the binary comes back and wyrm's own tools/install.sh --no-build
 # renames it over ~/.local/bin/wyrm: a running wyrm keeps its old inode, so nothing restarts.
 # The VM builds in its own detached worktree (~/workspace/wyrm-release), so the agents' checkout and branches stay
@@ -15,7 +15,7 @@ set -euo pipefail
 # zig's linker doesn't search nix store paths: RUSTFLAGS points it at libxkbcommon's.
 # Needs ~/Projects/wyrm here (install.sh, desktop entry). WYRM_BUILD_HOST picks another VM.
 
-host=${WYRM_BUILD_HOST:-jc-agent-vm-personal.exe.xyz}
+host=${WYRM_BUILD_HOST:-jc-agent-vm-wyrm.exe.xyz}
 repo="$HOME/Projects/wyrm"
 
 [[ -x "$repo/tools/install.sh" ]] || { echo "[dev] wyrm: no $repo/tools/install.sh" >&2; exit 1; }
