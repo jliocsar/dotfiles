@@ -58,6 +58,7 @@
 .config/systemd/user/hokum-cards.service
 .local/bin/hokum-cards
 .local/share/hokum-cards/
+.local/bin/sidetone-ping
 .config/hokum/themes/
 .config/autostart/nm-applet.desktop
 .local/bin/waybar-claude-usage

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# sidetone-ping <sender> <body> [--url <url>] [--summary <text>] [--key <idempotency key>]
+#   a push to JC's iPhone from one Sidetone sender (glorp, wyrm, pie, personal, ...): its name and icon come
+#   from the service, the caller sends only the text. The webhook URL is infisical SIDETONE_<SENDER>_WEBHOOK_URL
+#   (personal project, prod), read from the shell's infisical cache or infisical itself, never printed.
+#   A sender with no service of its own goes out as "Personal". Icons: assets/sidetone/ in this repo.
+#   JC dropped phone pushes on 12-01; only send what he OK'd.
+set -euo pipefail
+usage() { sed -n 2,7p "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 2 ]] || usage
+sender=$1 body=$2; shift 2
+url="" summary="" key=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --url) url=$2; shift 2;;
+    --summary) summary=$2; shift 2;;
+    --key) key=$2; shift 2;;
+    *) usage;;
+  esac
+done
+
+hook_for() {
+  local var="SIDETONE_$(tr '[:lower:]-' '[:upper:]_' <<<"$1")_WEBHOOK_URL"
+  if [[ -n "${!var:-}" ]]; then printf '%s' "${!var}"; return; fi
+  [[ -n "${INFISICAL_PERSONAL_PROJECT_ID:-}" ]] || . "$HOME/.zsh_secrets" >/dev/null 2>&1 || true
+  timeout 15 infisical secrets get "$var" --projectId "$INFISICAL_PERSONAL_PROJECT_ID" --env prod --plain --silent </dev/null 2>/dev/null || true
+}
+
+hook=$(hook_for "$sender")
+[[ $hook == https://sidetone.page/hooks/* ]] || hook=$(hook_for personal)
+[[ $hook == https://sidetone.page/hooks/* ]] || { echo "sidetone-ping: no webhook for $sender or personal in infisical" >&2; exit 1; }
+
+payload=$(jq -n --arg body "$body" --arg url "$url" --arg summary "$summary" \
+  '{body: $body} + (if $url != "" then {url: $url} else {} end) + (if $summary != "" then {summary: $summary} else {} end)')
+args=(-fsS -m 20 -X POST -H 'Content-Type: application/json' --data-binary @-)
+[[ -n $key ]] && args+=(-H "Idempotency-Key: $key")
+# the URL reaches curl as a config file on a pipe, so it never shows in ps or the shell's history
+curl "${args[@]}" -K <(printf 'url = "%s"\n' "$hook") <<<"$payload" | jq -c '{ok, eventId, delivered}'
