@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Claude Code, personal account: add the MCP servers (fff, lx, executor), update plugins, update global skills"
+#MISE description="Claude Code, personal account: add the MCP servers (fff, lx, executor), update plugins, update the npx-skills skills in dotstorage"
 #MISE dir="/tmp"
 # Personal account only: unset CLAUDE_CONFIG_DIR so this never writes to ~/.claude-work (JC updates that one by hand).
 # Re-runnable: each server is removed first, then added again as below. system:update runs it last.
@@ -34,30 +34,53 @@ echo "[dev] claude MCP servers added (personal, user scope)"
 
 update_plugin plannotator plannotator
 
-# Global skills that came from `npx skills add` (~/.agents/.skill-lock.json). Only the ones still on disk:
-# the lock keeps entries for skills removed by hand, and a bare `skills update` would bring them back.
-# The hand-written skills are untracked and untouched. They live in dotstorage, so an update shows up as a
-# dotfiles change to commit. An update can also link a skill into another agent's dir: keep ~/.claude/skills as it was.
+# Skills that came from `npx skills add`: one lock, dotstorage/skills-lock.json (see .agents/skills/README.md).
+# Run from dotstorage, so `skills update -p` writes into .agents/skills/<skill>: an update shows up as a dotfiles diff.
+# Only entries still on disk with no local edits get updated:
+#   - a skill JC deleted (its .agents/skills dir is gone) leaves the lock here, so nothing brings it back;
+#     a bare `skills update` would reinstall it.
+#   - a skill with local edits (`skills ls` says "modified", e.g. the patched show-me) is skipped, named in the log.
+# Skills not in the lock (hand-written ones) are untouched. An update could also link a skill into another agent's
+# dir: keep .claude/skills as it was.
 update_skills() {
-  local lock=$HOME/.agents/.skill-lock.json skills=() name
-  [[ -f "$lock" ]] || { echo "[dev] no skills lock, skipping skills update"; return 0; }
+  local dir lock=skills-lock.json name before skills=() deleted=() edited=()
+  dir=$(realpath -m "$(realpath "$HOME/.claude/skills")/../..")
+  [[ -f "$dir/$lock" ]] || { echo "[dev] no $dir/$lock, skipping skills update"; return 0; }
+  cd "$dir"
+
   while read -r name; do
-    [[ -d "$HOME/.agents/skills/$name" ]] && skills+=("$name")
-  done < <(jq -r '.skills // {} | keys[]' "$lock")
+    [[ -d ".agents/skills/$name" ]] || deleted+=("$name")
+  done < <(jq -r '.skills | keys[]' "$lock")
+  if ((${#deleted[@]})); then
+    echo "[dev] deleted by hand, dropping from the lock: ${deleted[*]}"
+    jq 'del(.skills[$ARGS.positional[]])' "$lock" --args "${deleted[@]}" >"$lock.tmp"
+    if [[ -s "$lock.tmp" ]]; then mv "$lock.tmp" "$lock"; else rm -f "$lock.tmp"; echo "[dev] couldn't rewrite $lock"; return 1; fi
+  fi
+
+  local status rows state
+  status=$(npx -y skills ls --json </dev/null) &&
+    rows=$(jq -r --slurpfile lock "$lock" \
+      '.[] | .name as $n | select(.scope == "project" and ($lock[0].skills | has($n))) | [$n, .status] | @tsv' <<<"$status") ||
+    { echo "[dev] skills ls failed, skipping skills update"; return 1; }
+  while IFS=$'\t' read -r name state; do
+    [[ -n "$name" ]] || continue
+    if [[ "$state" == modified ]]; then edited+=("$name"); else skills+=("$name"); fi
+  done <<<"$rows"
+  ((${#edited[@]})) && echo "[dev] local edits, not updating (update by hand, see .agents/skills/README.md): ${edited[*]}"
   if ((${#skills[@]} == 0)); then
-    echo "[dev] no installed skills to update"
+    echo "[dev] no skills to update"
     return 0
   fi
-  echo "[dev] updating global skills: ${skills[*]}"
-  local before
-  before=$(find "$HOME/.claude/skills/" -maxdepth 1 -type l -printf '%f\n' | sort)
-  npx -y skills update -g -y "${skills[@]}" </dev/null
-  comm -13 <(echo "$before") <(find "$HOME/.claude/skills/" -maxdepth 1 -type l -printf '%f\n' | sort) |
-    while read -r name; do rm -f "$HOME/.claude/skills/$name"; done
+
+  echo "[dev] updating skills in $dir: ${skills[*]}"
+  before=$(find .claude/skills/ -maxdepth 1 -type l -printf '%f\n' | sort)
+  npx -y skills update -p -y --no-telemetry "${skills[@]}" </dev/null
+  comm -13 <(echo "$before") <(find .claude/skills/ -maxdepth 1 -type l -printf '%f\n' | sort) |
+    while read -r name; do rm -f ".claude/skills/$name"; done
 }
 
 if command -v npx >/dev/null && command -v jq >/dev/null; then
-  update_skills
+  (update_skills)
 else
   echo "[dev] npx or jq not found, skipping skills update"
 fi

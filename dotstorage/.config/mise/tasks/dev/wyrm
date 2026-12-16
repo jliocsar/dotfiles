@@ -21,7 +21,7 @@ repo="$HOME/Projects/wyrm"
 [[ -x "$repo/tools/install.sh" ]] || { echo "[dev] wyrm: no $repo/tools/install.sh" >&2; exit 1; }
 
 echo "[dev] wyrm: building origin/main on $host"
-ssh -o BatchMode=yes "$host" bash -s <<'EOF'
+ssh -o BatchMode=yes "$host" wyrm-locked bash -s <<'EOF'
 set -euo pipefail
 src=~/workspace/jliocsar/wyrm
 wt=~/workspace/wyrm-release
@@ -32,8 +32,6 @@ cd "$wt"
 mise trust -q
 echo "[dev] wyrm: at $(git log -1 --format='%h %s')"
 mkdir -p ~/tmp
-exec 9>~/tmp/wyrm-build.lock
-flock 9
 find crates -type f -exec touch {} +
 log=$(mktemp)
 RUSTFLAGS="-L native=$(pkg-config --variable=libdir xkbcommon)" CARGO_TARGET_DIR="$src/target" \

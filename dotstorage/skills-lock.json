@@ -1,69 +1,130 @@
 {
-  "version": 1,
   "skills": {
     "agent-vms": {
-      "source": "jliocsar/iac",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/agent-vms/SKILL.md",
-      "computedHash": "e0b3b4f1342c13d233d6848add1ae50d087632d9cba6bd734fdeb9835a1d9b97"
+      "source": "jliocsar/iac",
+      "sourceType": "github"
+    },
+    "blast-radius": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "f9ec7353939c4449f2edb1cd195049f477b9ba6c0a869de75c7b440e27295f01",
+      "ref": "main",
+      "skillPath": "pstack/skills/blast-radius/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "bro": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "f20a76d629ff552e85205507bcab051cc33667943f2c5bb5879b0475f26c7429",
+      "ref": "main",
+      "skillPath": "pstack/skills/bro/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "create-formal-verification-skill": {
-      "source": "cursor/plugins",
+      "computedHash": "c968cb41c00203d7818089ff9356126f0e25aa0d5cb35031206f2558208ddcee",
       "ref": "main",
-      "sourceType": "github",
       "skillPath": "pstack/skills/create-formal-verification-skill/SKILL.md",
-      "computedHash": "ecccfa683447517ba3ebcfbd3099e1f8b05b4b41875a0194942182564d553997"
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "file-storage": {
-      "source": "tigrisdata/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/file-storage/SKILL.md",
-      "computedHash": "ae6888dd3be6fa7eebd3952a539b944dbfec86c2a4318b29273deaec2926ed72"
+      "source": "tigrisdata/skills",
+      "sourceType": "github"
     },
     "hoard": {
-      "source": "jliocsar/hoard",
-      "sourceType": "github",
+      "computedHash": "a5f163fc949a2b19698bcfa56e12875afa1d3d5428dc3b0bb20a19aef0e0ba23",
       "skillPath": "skills/hoard/SKILL.md",
-      "computedHash": "7e0bec541ad77b9dade6ac28c69a8b35bb1f196121007905b63a421710d3fccb"
+      "source": "jliocsar/hoard",
+      "sourceType": "github"
+    },
+    "interrogate": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "45b67702b12e70485937b5efb0f1217d198ee2bbc8393b70877a3fb496102bdd",
+      "ref": "main",
+      "skillPath": "pstack/skills/interrogate/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "ketchup": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "f2f883bf6e1e1e9de3936d21faa3c64da9f8e9c103499f6dee8c3eb6d455083e",
+      "ref": "main",
+      "skillPath": "pstack/skills/ketchup/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "lx": {
-      "source": "jliocsar/lx",
-      "sourceType": "github",
+      "computedHash": "5b0dd4b8b1d73f872884837a9cbf1d6e9d357493d14a63e29d911115b80f7946",
       "skillPath": "skills/lx/SKILL.md",
-      "computedHash": "4c68b177954d3d8df4de7f69b9d16f10fcf8f316cac78e738b2eaa887223cbdb"
+      "source": "jliocsar/lx",
+      "sourceType": "github"
     },
     "maintain-formal-verification-skill": {
-      "source": "cursor/plugins",
+      "computedHash": "10c850aa0b1db151e2b196428c0166bebbb0ae307032d71bf1cadc82eb93e669",
       "ref": "main",
-      "sourceType": "github",
       "skillPath": "pstack/skills/maintain-formal-verification-skill/SKILL.md",
-      "computedHash": "a41b8cffadbd598e4e06dbe57e0ee5c4307f3252814257ccaef198363b359d6c"
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "reframe": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "bd984cd86420a4b8ec8561d43767f99bfb3b1818f8ab823b264030c17daf31ef",
+      "ref": "main",
+      "skillPath": "pstack/skills/reframe/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "sharpen": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "27a8957e6dbd9c1f50228592b1aa1ef5598aef14d4c2047213a740ecdbfc217f",
+      "ref": "main",
+      "skillPath": "pstack/skills/sharpen/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "show-me": {
-      "source": "humanlayer/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
-      "computedHash": "de32a72f802801f08a84641b467f2c6306d35a58ce5e59ea607ac3a993a18c91"
+      "source": "humanlayer/skills",
+      "sourceType": "github"
     },
     "statechart": {
-      "source": "cursor/plugins",
+      "computedHash": "3b9a1f08cfc53c73ee8735f2392dbbd777e1c2c17fa89a22a9dddf1cd147677c",
       "ref": "main",
-      "sourceType": "github",
       "skillPath": "pstack/skills/statechart/SKILL.md",
-      "computedHash": "ab7f305663449c2f6d832cd273879cee3caeebd65536fa525ccaf03eb6963374"
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "technical-writing": {
-      "source": "cursor/plugins",
+      "computedHash": "1863cdf897424614dbd6a4b63841850fe806d59e842c4083efa178e01b72003e",
       "ref": "main",
-      "sourceType": "github",
       "skillPath": "pstack/skills/technical-writing/SKILL.md",
-      "computedHash": "a7c43dc2b94eeff919575766da35b695d61b677ec44476bb8feb5d82c5fa0328"
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "typesafe-ai": {
+      "skillPath": "skills/typesafe-ai/SKILL.md",
+      "source": "typesafe-ai/skills",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
+      "computedHash": "4bbcb6719a8f0f6f7fb46752e1c360791d7758a837708e300a06fc7d6907938c",
+      "ref": "main",
+      "skillPath": "pstack/skills/unslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
     },
     "using-exe-dev": {
-      "source": "boldsoftware/exe.dev",
-      "sourceType": "github",
+      "computedHash": "1adc406334240a51bf5ab42fc134722a3d878cee39cd05b029432d4875ed3828",
       "skillPath": "skill/SKILL.md",
-      "computedHash": "171490e5dd6001bc1953ffc195a6f76bd7bb30df00e0cd17ebbf247d731b1d7e"
+      "source": "boldsoftware/exe.dev",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
