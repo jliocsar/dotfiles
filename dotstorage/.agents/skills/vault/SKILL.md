@@ -13,6 +13,7 @@ Run it as `~/.dotfiles/scripts/vault` on the laptop and on Agent VMs (it isn't o
 - `tasks/<list>.md` task lists, one `- [ ] text` / `- [x] text` line per task. `inbox` is the default list.
 - `sources/x-likes/`, `sources/gh-stars/` written by the ingest pipelines. Read them, don't hand-edit them.
 - No files in git: images, PDFs, pages and other artifacts go to the tigris bucket `agents-workspace` under `jc/`. Link them from a note.
+- Agent loop prompts and their specs aren't notes either. They live in the same bucket under `jc/agents/<area>/<loop>/` (the work loops: `jc/agents/work/`), where the agents that run them edit them. Don't copy them into the vault.
 
 Links between notes are Obsidian wikilinks: `[[Note name]]` or `[[Note name|text]]`. Tags go in the frontmatter (`tags: [a, b]`) or inline as `#tag`.
 
