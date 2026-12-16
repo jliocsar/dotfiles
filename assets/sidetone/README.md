@@ -6,7 +6,7 @@ and a changed file shows up on the next push.
 
 The rules come from Sidetone's notification extension: https, no redirect, at most 2 MB, PNG or JPEG (no SVG).
 Every file is a 512×512 opaque PNG with the content in the middle, because iOS crops the avatar to a circle.
-Source and renderer: ~/Projects/sidetone-research.
+Source and renderer: ~/Projects/sidetone-research. Send with `sidetone-ping <sender> "<text>"` (dotstorage/.local/bin).
 
 | file | sender |
 | --- | --- |
