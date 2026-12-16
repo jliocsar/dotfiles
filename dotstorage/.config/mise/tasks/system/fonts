@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Install fonts (SF Pro, Lora, Inter, IBM Plex Sans, Nerd Symbols, Martian Mono) + refresh cache"
+#MISE description="Install fonts (SF Pro, Lora, Inter, IBM Plex Sans, Nerd Symbols, Martian Mono, OpenMono) + refresh cache"
 #MISE dir="/tmp"
 set -euo pipefail
 
@@ -43,6 +43,17 @@ if [[ ! -f "$HOME/.fonts/SymbolsNerdFontMono-Regular.ttf" ]]; then
   wget -O NerdFontsSymbolsOnly.zip "$nerd_url"
   unzip -o NerdFontsSymbolsOnly.zip SymbolsNerdFontMono-Regular.ttf
   mv SymbolsNerdFontMono-Regular.ttf "$HOME/.fonts"
+fi
+
+# OpenMono (SIL OFL 1.1): only the base family's ttf/ (90 static styles), from the latest release
+if [[ ! -f "$HOME/.fonts/OpenMono/OpenMono-Regular.ttf" ]]; then
+  echo "[system] OpenMono"
+  openmono_url=$(curl -s https://api.github.com/repos/anomalyco/openmono/releases/latest \
+    | jq -r '.assets[] | select(.name | test("^OpenMono-[0-9.]+\\.zip$")) | .browser_download_url')
+  openmono_tmp=$(mktemp -d)
+  wget -O "$openmono_tmp/OpenMono.zip" "$openmono_url"
+  unzip -o -j "$openmono_tmp/OpenMono.zip" '*/ttf/*.ttf' -d "$HOME/.fonts/OpenMono"
+  rm -rf "$openmono_tmp"
 fi
 
 echo "[system] Clearing fonts cache"
