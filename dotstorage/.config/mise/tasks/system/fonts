@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Install fonts (SF Pro, Lora, Inter, IBM Plex Sans, Nerd Symbols, Martian Mono) + refresh cache"
+#MISE description="Install fonts (SF Pro, Lora, Inter, IBM Plex Sans, Nerd Symbols, Martian Mono, OpenMono, Literata) + refresh cache"
 #MISE dir="/tmp"
 set -euo pipefail
 
@@ -43,6 +43,28 @@ if [[ ! -f "$HOME/.fonts/SymbolsNerdFontMono-Regular.ttf" ]]; then
   wget -O NerdFontsSymbolsOnly.zip "$nerd_url"
   unzip -o NerdFontsSymbolsOnly.zip SymbolsNerdFontMono-Regular.ttf
   mv SymbolsNerdFontMono-Regular.ttf "$HOME/.fonts"
+fi
+
+if [[ ! -f "$HOME/.fonts/OpenMono/OpenMono-Regular.ttf" ]]; then
+  echo "[system] OpenMono"
+  openmono_tmp=$(mktemp -d)
+  wget -O "$openmono_tmp/OpenMono.zip" \
+    https://github.com/anomalyco/openmono/releases/download/v1.002/OpenMono-1.002.zip
+  unzip -o "$openmono_tmp/OpenMono.zip" -d "$openmono_tmp"
+  mkdir -p "$HOME/.fonts/OpenMono"
+  cp "$openmono_tmp"/OpenMono-1.002/ttf/*.ttf "$openmono_tmp"/OpenMono-1.002/OFL.txt "$HOME/.fonts/OpenMono/"
+  rm -rf "$openmono_tmp"
+fi
+
+if [[ ! -f "$HOME/.fonts/Literata/Literata[opsz,wght].ttf" ]]; then
+  echo "[system] Literata"
+  mkdir -p "$HOME/.fonts/Literata"
+  wget -O "$HOME/.fonts/Literata/Literata[opsz,wght].ttf" \
+    'https://github.com/google/fonts/raw/main/ofl/literata/Literata%5Bopsz,wght%5D.ttf'
+  wget -O "$HOME/.fonts/Literata/Literata-Italic[opsz,wght].ttf" \
+    'https://github.com/google/fonts/raw/main/ofl/literata/Literata-Italic%5Bopsz,wght%5D.ttf'
+  wget -O "$HOME/.fonts/Literata/OFL.txt" \
+    https://github.com/google/fonts/raw/main/ofl/literata/OFL.txt
 fi
 
 echo "[system] Clearing fonts cache"
