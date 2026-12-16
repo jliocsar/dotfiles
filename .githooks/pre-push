@@ -16,6 +16,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$remote_sha" = "$zero" ]; then
     # New branch: everything reachable locally that no remote already has.
     range="$local_sha --not --remotes"
+  elif ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    # The remote moved and we never fetched it: the range can't be read, and the scan failing read as "secret detected"
+    # (12-16, a daily flake.lock bump on origin). The push would be rejected as non-fast-forward anyway: say so.
+    echo "pre-push: the remote has commits you don't (${remote_sha%"${remote_sha#???????}"}): git fetch, merge it, then push"
+    exit 1
   else
     range="$remote_sha..$local_sha"
   fi
