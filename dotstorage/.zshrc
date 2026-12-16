@@ -1,3 +1,10 @@
+# rex's server can start at boot, before niri: its panes then have no WAYLAND_DISPLAY/DISPLAY, so wl-copy,
+# wl-paste and claude's image paste fail (12-15 22:3x, Flint). take the live niri socket when it's missing.
+if [[ -z "$WAYLAND_DISPLAY" && -n "$XDG_RUNTIME_DIR" ]]; then
+  for s in "$XDG_RUNTIME_DIR"/wayland-<->(N=); do export WAYLAND_DISPLAY=${s:t}; break; done
+fi
+[[ -z "$DISPLAY" && -n "$WAYLAND_DISPLAY" && -S /tmp/.X11-unix/X0 ]] && export DISPLAY=:0
+
 # dotfiles
 source $HOME/.dotfiles/zsh/dotfiles.zsh
 
