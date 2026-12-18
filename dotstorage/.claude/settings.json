@@ -141,7 +141,7 @@
     "baseRef": "head",
     "bgIsolation": "worktree"
   },
-  "enableArtifact": false,
+  "enableArtifact": true,
   "statusLine": {
     "type": "command",
     "command": "bun run --env-file /dev/null $HOME/.dotfiles/claude/statusline/mobile.ts"
