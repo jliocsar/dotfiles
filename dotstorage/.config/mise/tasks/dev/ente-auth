@@ -5,7 +5,7 @@ set -euo pipefail
 
 # ente/ente is a monorepo: /releases/latest is whatever app shipped last, so
 # pick the newest auth-v* release that carries the .deb.
-release=$(curl -fsSL https://api.github.com/repos/ente-io/ente/releases \
+release=$(gh api repos/ente-io/ente/releases \
   | jq -ce 'first(.[] | select(.tag_name | startswith("auth-v")) | select(any(.assets[]; .name | endswith("-x86_64.deb"))))')
 latest=$(jq -r '.tag_name | ltrimstr("auth-v")' <<<"$release")
 ente_auth_url=$(jq -r 'first(.assets[] | select(.name | endswith("-x86_64.deb"))) | .browser_download_url' <<<"$release")

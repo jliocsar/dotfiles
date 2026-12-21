@@ -7,7 +7,7 @@ set -euo pipefail
 
 # Real path, not `command -v`: ~/.local/bin isn't on PATH in a non-interactive shell.
 zed_bin="$HOME/.local/bin/zed"
-latest=$(curl -fsSL https://api.github.com/repos/zed-industries/zed/releases/latest | jq -re '.tag_name | ltrimstr("v")')
+latest=$(gh api repos/zed-industries/zed/releases/latest | jq -re '.tag_name | ltrimstr("v")')
 installed=$([[ -x "$zed_bin" ]] && "$zed_bin" --version | awk '{print $2}' || true)
 
 if [[ "$installed" == "$latest" ]]; then

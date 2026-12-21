@@ -5,7 +5,7 @@ set -euo pipefail
 
 # ghostty-ubuntu's installer picks the right .deb and dpkg -i's it, so it doubles as the updater.
 # Its tags read 1.4.0-0-ppa2 where dpkg says 1.4.0-0~ppa2.
-latest=$(curl -fsSL https://api.github.com/repos/mkasberg/ghostty-ubuntu/releases/latest | jq -re '.tag_name')
+latest=$(gh api repos/mkasberg/ghostty-ubuntu/releases/latest | jq -re '.tag_name')
 installed=$(dpkg-query -W -f='${Version}' ghostty 2>/dev/null || true)
 if [[ "${installed//\~/-}" == "$latest" ]]; then
   echo "[dev] ghostty $installed already installed"
