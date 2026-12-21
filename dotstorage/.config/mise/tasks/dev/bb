@@ -8,7 +8,7 @@ appimage="$install_dir/bb.AppImage"
 
 echo "[dev] Installing bb"
 
-bb_url=$(curl -fsSL https://api.github.com/repos/get-bb/bb/releases/latest \
+bb_url=$(gh api repos/get-bb/bb/releases/latest \
   | jq -r '.assets[] | select(.name | endswith("x86_64.AppImage")) | .browser_download_url')
 wget -O bb.AppImage "$bb_url"
 chmod +x ./bb.AppImage

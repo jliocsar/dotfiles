@@ -28,7 +28,7 @@ if ! jq -e --arg l "$login" "(.inboxTailscaleAllow // []) | index(\$l)" "$cfg" >
   systemctl --user restart plannotator-inbox.service
 fi
 for _ in $(seq 30); do
-  url=$(tailscale serve status 2>/dev/null | awk "/^https:.*:8[0-9]+ / {print \$1; exit}")
+  url=$(tailscale serve status 2>/dev/null | awk "/^https:.*:[0-9]+ / {print \$1; exit}")
   if [[ -n "$url" ]]; then
     # Its HTTPS cert is made on the first request, which can outlast the link'"'"'s timeout: ask once first.
     curl -s -m 90 -o /dev/null "$url" || true
