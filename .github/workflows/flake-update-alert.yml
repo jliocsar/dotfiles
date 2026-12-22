@@ -1,0 +1,50 @@
+# Says when the daily flake update fails: it opens an issue assigned to JC, adds a
+# comment for every failed run after that, and closes it when a run passes.
+# Its own workflow, so it also sees a run that timed out.
+name: flake update alert
+
+on:
+  workflow_run:
+    workflows: [flake update]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency: flake-update-alert
+
+jobs:
+  issue:
+    # Runs from another branch are tries by hand.
+    if: github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open, comment on or close the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          # By label, not title: this repo is public, and only we can set a label.
+          gh label create flake-update --force --description 'The daily flake update is failing' --color d73a4a
+          issue=$(gh issue list --state open --label flake-update --json number --jq '.[0].number // empty')
+          case "$CONCLUSION" in
+            success)
+              if [ -n "$issue" ]; then gh issue close "$issue" --comment "Passing again: $RUN_URL"; fi
+              exit 0
+              ;;
+            cancelled | skipped) exit 0 ;;
+          esac
+          steps=$(gh run view "$RUN_ID" --json jobs \
+            --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | join(", ")')
+          body="The daily flake update ended with \`$CONCLUSION\`: $RUN_URL"
+          if [ -n "$steps" ]; then body+=$'\n\n'"Failed at: $steps"; fi
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title 'The daily flake update is failing' --label flake-update --assignee jliocsar --body "$body"
+          fi
