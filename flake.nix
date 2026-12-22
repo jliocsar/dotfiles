@@ -126,8 +126,9 @@
       homeConfigurations = {
         "jliocsar@laptop" = mkHome {
           username = "jliocsar";
-          # Pulls what's pushed to main once a day (the lock bump lands at 06:17 UTC).
-          modules = [ { dotfiles.autoUpdate.enable = true; } ];
+          # Off: a switch only runs when someone runs it. Turning it on switches to main every day at 10:00,
+          # unattended, and the disk needs room for each new generation.
+          modules = [ { dotfiles.autoUpdate.enable = false; } ];
         };
         # A throwaway user for the full-home test (lab VM, or a test user on the laptop).
         nixtest = mkHome { username = "nixtest"; };
