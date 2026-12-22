@@ -15,7 +15,7 @@ in
     droid # was ~/.local/bin (Factory)
     hunk # was npm:hunkdiff
     pi
-    jc.plannotator # the release binary, pinned with the Agent VMs' (nix/pkgs/plannotator.nix)
+    jc.plannotator # the release binary, same pin as the Agent VMs (nix/pkgs/plannotator.nix)
     sandbox-runtime # `srt`
     terminal-browser # was dev:terminal-browser
   ];
