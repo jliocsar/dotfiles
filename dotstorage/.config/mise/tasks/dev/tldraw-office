@@ -7,7 +7,7 @@ set -euo pipefail
 # "tldraw-office" package. It ships the old one's files (tldraw-offline.desktop, its icons) without a
 # Replaces, so the old "tldraw-offline" package goes first. Canvases and settings live in
 # ~/.config/tldraw for both, and removing a package leaves them alone.
-latest=$(curl -fsSL https://api.github.com/repos/tldraw/tldraw-office/releases/latest | jq -re '.tag_name | ltrimstr("v")')
+latest=$(gh api repos/tldraw/tldraw-office/releases/latest | jq -re '.tag_name | ltrimstr("v")')
 installed=$(dpkg-query -W -f='${Version}' tldraw-office 2>/dev/null || true)
 if [[ "$installed" == "$latest" ]]; then
   echo "[dev] tldraw-office $latest already installed"
