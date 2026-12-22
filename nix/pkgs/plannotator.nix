@@ -1,13 +1,13 @@
 # The release binary, pinned to the Agent VMs' version (jliocsar/iac nixos/modules/agent-vm/plannotator.nix):
-# linking changed in 0.29.10 and llm-agents is behind. Bump both together.
+# llm-agents lags its releases by a day or so. Bump both together.
 # bun-compiled: stripping or patchelf would break its embedded bundle, so it stays as shipped.
 { stdenvNoCC, fetchurl }:
 stdenvNoCC.mkDerivation rec {
   pname = "plannotator";
-  version = "0.29.32";
+  version = "0.29.50";
   src = fetchurl {
     url = "https://github.com/backnotprop/plannotator/releases/download/v${version}/plannotator-linux-x64";
-    hash = "sha256-BrD7nBSkyFIGiXups0X8MFpXEOa+8tW4scq4XdRSqd4=";
+    hash = "sha256-FRYIQa6/YABsOiTK5E48bBVbGMGd+Ynbpx3BVRte/Fg=";
   };
   dontUnpack = true;
   dontStrip = true;
