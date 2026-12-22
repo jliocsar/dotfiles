@@ -1,17 +1,35 @@
-# The release binary, pinned to the Agent VMs' version (jliocsar/iac nixos/modules/agent-vm/plannotator.nix):
-# llm-agents lags its releases by a day or so. Bump both together.
-# bun-compiled: stripping or patchelf would break its embedded bundle, so it stays as shipped.
-{ stdenvNoCC, fetchurl }:
-stdenvNoCC.mkDerivation rec {
-  pname = "plannotator";
+# The release binary and, as `.plugin`, Claude Code's plugin from the same release. The laptop and the Agent VMs
+# (jliocsar/iac nixos/modules/agent-vm/plannotator.nix) both take them from here.
+# Its own pin because llm-agents lags its releases by a day or so. nix/bump/plannotator.sh moves it, every day in CI.
+{
+  stdenvNoCC,
+  fetchurl,
+  fetchFromGitHub,
+}:
+let
   version = "0.29.50";
+  binaryHash = "sha256-FRYIQa6/YABsOiTK5E48bBVbGMGd+Ynbpx3BVRte/Fg=";
+  pluginHash = "sha256-AET4CN4T3JozSUp5/hC/ilu6dZQGdyXLyOPqPeDu640=";
+in
+# bun-compiled: stripping or patchelf would break its embedded bundle, so it stays as shipped.
+stdenvNoCC.mkDerivation {
+  pname = "plannotator";
+  inherit version;
   src = fetchurl {
     url = "https://github.com/backnotprop/plannotator/releases/download/v${version}/plannotator-linux-x64";
-    hash = "sha256-FRYIQa6/YABsOiTK5E48bBVbGMGd+Ynbpx3BVRte/Fg=";
+    hash = binaryHash;
   };
   dontUnpack = true;
   dontStrip = true;
   dontPatchELF = true;
   installPhase = "install -Dm755 $src $out/bin/plannotator";
+  # Its marketplace's `./apps/hook`, so the plugin itself is in apps/hook.
+  passthru.plugin = fetchFromGitHub {
+    owner = "backnotprop";
+    repo = "plannotator";
+    rev = "v${version}";
+    sparseCheckout = [ "apps/hook" ];
+    hash = pluginHash;
+  };
   meta.mainProgram = "plannotator";
 }
