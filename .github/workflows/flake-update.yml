@@ -1,5 +1,9 @@
-# Once a day: bump flake.lock, check it the same way PRs are checked, and push
-# it to main. The laptop's home-manager timer switches to it later that day.
+# Once a day: bump flake.lock and the packages nix/bump has a script for, check
+# it all the same way PRs are checked, and push it to main.
+# nix/bump/<package>.sh moves the pin in nix/pkgs/<package>.nix and builds it.
+# If it fails, that package keeps its old pin, the rest still goes to main, and
+# the run ends red.
+# Run by hand from another branch, it does everything but the push.
 # A push from GITHUB_TOKEN doesn't trigger other workflows, so this doesn't
 # redeploy the agent VMs (they follow their own pins anyway).
 name: flake update
@@ -14,6 +18,11 @@ permissions:
 
 concurrency: flake-update
 
+defaults:
+  run:
+    # With pipefail, which the default shell doesn't set.
+    shell: bash
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -21,10 +30,23 @@ jobs:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - name: Bump flake.lock
+        run: nix flake update 2>&1 | tee update.log
+      - name: Bump the pinned packages
         id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          nix flake update 2>&1 | tee update.log
-          if git diff --quiet flake.lock; then
+          touch pins.log failed.log
+          for script in nix/bump/*.sh; do
+            package=$(basename "$script" .sh)
+            if ! bash "$script" | tee -a pins.log; then
+              echo "::error::$package didn't bump, it keeps its old pin"
+              echo "$package" >> failed.log
+              git checkout -- "nix/pkgs/$package.nix"
+            fi
+          done
+          echo "failed=$(xargs < failed.log)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet; then
             echo changed=false >> "$GITHUB_OUTPUT"
           else
             echo changed=true >> "$GITHUB_OUTPUT"
@@ -32,21 +54,28 @@ jobs:
       - name: Evaluate everything
         if: steps.bump.outputs.changed == 'true'
         run: nix flake check --no-build --all-systems
+      # Without the ones that didn't bump: Paper's old pin can't be fetched.
       - name: Build this repo's packages
         if: steps.bump.outputs.changed == 'true'
         run: |
           nix eval --json .#packages.x86_64-linux --apply builtins.attrNames \
-            | jq -r '.[] | ".#" + .' \
+            | jq -r --rawfile failed failed.log '. - ($failed | split("\n")) | .[] | ".#" + .' \
             | xargs nix build --no-link -L
       - name: Push to main
-        if: steps.bump.outputs.changed == 'true'
+        if: steps.bump.outputs.changed == 'true' && github.ref == 'refs/heads/main'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           {
             echo 'flake.lock: daily bump'
             echo
+            sed 's/^/    /' pins.log
             grep -E "^• Updated input|^  '" update.log | sed 's/^/    /' || true
           } > msg.txt
-          git commit -F msg.txt flake.lock
+          git commit -F msg.txt flake.lock nix/pkgs
           git push origin HEAD:main
+      - name: Fail if a package didn't bump
+        if: steps.bump.outputs.failed != ''
+        run: |
+          echo "::error::didn't bump: ${{ steps.bump.outputs.failed }}"
+          exit 1

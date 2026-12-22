@@ -2,7 +2,7 @@
 # titleBarOverlay that paints min/max/close over its toolbar. If the patch
 # stops matching, the build fails instead of installing a broken app.
 # The download URL isn't versioned, so a new release shows up as a hash
-# mismatch: bump version + hash together.
+# mismatch. nix/bump/paper.sh moves version + hash together, every day in CI.
 {
   lib,
   appimageTools,
