@@ -14,6 +14,7 @@ in
     codex
     droid # was ~/.local/bin (Factory)
     hunk # was npm:hunkdiff
+    opencode # @opencode/cli on npm (2.x); was ~/.opencode/bin (the curl installer)
     pi
     jc.plannotator # the release binary, same pin as the Agent VMs (nix/pkgs/plannotator.nix)
     sandbox-runtime # `srt`
