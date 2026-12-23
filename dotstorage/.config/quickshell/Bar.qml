@@ -134,13 +134,13 @@ PanelWindow {
             }
         }
 
-        // Flint, the captain's bridge: its view and theme, set from here.
+        // Flint, the captain: its inbox thread and voice.
         Indicator {
             id: bridgeIndicator
             icon: "󰠳" // md-ship_wheel
             iconSize: 15
-            iconColor: Flint.reachable ? Theme.cyan : Theme.dim
-            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : VoiceMode.asleep ? "Flint · standby: say hey flint" : "Flint") + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: voice on/off · middle-click: mute")
+            iconColor: Theme.cyan
+            tooltip: (VoiceMode.on ? "Flint · voice " + VoiceMode.mode : "Flint") + (VoiceMode.v2 ? " · right-click: live / mute all · middle-click: mute/unmute" : " · right-click: voice on/off · middle-click: mute")
             // The captain's voice mode (Mod+Shift+Space), VoiceMode.dot's rules. A Steel session shows on the anvil
             // only: JC read the wheel's amber blink next to the anvil as Flint recording (shipwright 11-30).
             dot: VoiceMode.dot("flint")
@@ -177,7 +177,7 @@ PanelWindow {
             dotBlink: VoiceMode.blink("steel")
             dotRipple: VoiceMode.ripple("steel")
             badge: VoiceMode.muted("steel") ? "\u{f0371}" : "" // the wheel's mute mark (md-microphone_variant_off)
-            // Left-click: a popup like Flint's (the Steel desk app + Steel's thread). Right-click: live voice with Steel.
+            // Left-click: a popup like Flint's (Steel's thread). Right-click: live voice with Steel.
             // Middle-click: mute/unmute JC for Steel while Steel's live is on (VoiceMode.muteFor/rightClick).
             onClicked: steelPopup.visible = !steelPopup.visible
             onRightClicked: VoiceMode.rightClick("steel")
@@ -194,16 +194,6 @@ PanelWindow {
                     iconColor: steelIndicator.iconColor
                     title: "Steel"
                     detail: !Steel.up ? "down" : Steel.open > 0 ? Steel.open + " open for you" : "woke " + Steel.lastWake
-                }
-
-                // The Steel desk, its own app window (steel/app.sh, JC 11-30 "Ship it").
-                MenuRow {
-                    text: "\u{f03cc}  Open Steel" // md-open_in_new
-                    detail: "app window"
-                    onClicked: {
-                        Launch.cmd([Quickshell.env("HOME") + "/Projects/poormans-captain/steel/app.sh"], "steel", "");
-                        steelPopup.visible = false;
-                    }
                 }
 
                 MenuRow {

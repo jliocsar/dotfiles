@@ -12,9 +12,6 @@ Singleton {
     property string mode: "off"
     // tmp/voice/muted: the captain JC muted himself for (voice.sh mute), absent when unmuted (shipwright 11-30).
     property string mutedFor: ""
-    // the hey-flint standby, asleep: not live, but the keyword works (JC 11-27: "so I know that I can trigger via
-    // the keyword"). voiced writes asleep while the standby waits for "hey flint"
-    readonly property bool asleep: mode === "asleep"
     readonly property bool on: mode !== "" && mode !== "off" && mode !== "asleep"
     // Starting up, or transcribing + waiting on the captain's answer.
     readonly property bool busy: mode === "starting" || mode === "loading"
@@ -27,8 +24,6 @@ Singleton {
     property var sLive: []
     property string sTo: ""
     property var sMuted: []
-    // hey flint's standby runs (voice.sh status --json .standby; JC 12-01: "from a bar toggle")
-    property bool sStandby: false
 
     // The captain who hears JC: the status's listener, else Steel while JC's words go to Steel or Steel speaks.
     readonly property string owner: root.v2 ? (root.sTo || "flint") : (Steel.talking || Steel.speaking ? "steel" : "flint")
@@ -49,7 +44,7 @@ Singleton {
     }
     function dot(who) {
         if (root.live(who)) return root.blink(who) ? Theme.yellow : Theme.red;
-        return root.asleep && who === "flint" ? Theme.green : "transparent";
+        return "transparent";
     }
     function ripple(who) {
         return root.live(who) && root.speaking && (Steel.voiceSpeaker === "steel") === (who === "steel");
@@ -84,11 +79,6 @@ Singleton {
             return;
         }
         Quickshell.execDetached(root.sOn && root.live(who) ? [root.script, "mute", "all"] : [root.script, "on", "--to", who]);
-        root.settle();
-    }
-    // The popup's Hey Flint switch: start or end the standby (`voice.sh wake on|off`)
-    function wake(value) {
-        Quickshell.execDetached([root.script, "wake", value ? "on" : "off"]);
         root.settle();
     }
     function toggleMute() {
@@ -127,7 +117,6 @@ Singleton {
             root.sLive = j.live;
             root.sTo = j.to || "";
             root.sMuted = j.muted;
-            root.sStandby = !!j.standby;
             root.v2 = true;
         } catch (e) {
             root.v2 = false;
