@@ -10,6 +10,8 @@ set -euo pipefail
 # `plannotator inbox link`. It is never printed, logged or written: the six digits the offer also prints are
 # dropped on the VM. (plannotator takes the code only as an argument, so it's in that process's argv for a moment.)
 # A VM that's down, has no Inbox yet or fails is skipped with a line; the next run tries again. system:update runs it.
+# A VM that's listed but offline gets its door published again (an offer whose code is thrown away on the VM). The
+# link itself stays good. It only stays up with PLANNOTATOR_INBOX_PHONES=1 on the VM's unit (jliocsar/iac).
 
 command -v plannotator >/dev/null || { echo "[dev] plannotator-link: no plannotator here" >&2; exit 1; }
 here=$(plannotator inbox link --list)
@@ -51,8 +53,15 @@ for vm in "${vms[@]}"; do
     echo "[dev] plannotator-link: $name has no Inbox yet, skipped"
     continue
   fi
-  if grep -qF "$id" <<<"$here"; then
-    echo "[dev] plannotator-link: $name already linked"
+  line=$(grep -F "$id" <<<"$here" || true)
+  if [[ -n "$line" ]]; then
+    if [[ "$line" != *" offline since "* ]]; then
+      echo "[dev] plannotator-link: $name already linked"
+    elif ssh -o BatchMode=yes "$vm" 'plannotator inbox link --offer --tailscale >/dev/null 2>&1'; then
+      echo "[dev] plannotator-link: $name was offline, published its door again"
+    else
+      echo "[dev] plannotator-link: $name is offline and could not publish its door" >&2
+    fi
     continue
   fi
   # A tagged tailscale device has no owner: its Inbox publishes only for the logins config.json's
