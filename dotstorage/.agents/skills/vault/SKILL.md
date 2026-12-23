@@ -1,6 +1,6 @@
 ---
 name: vault
-description: Read and write julio's notes and tasks in his Obsidian vault (github jliocsar/vault) through the `vault` CLI. Use when he asks to find, read, write, add to or check something in his notes, tasks, todos or knowledge base, or mentions the vault or Obsidian. Replaces hoard for notes and tasks (hoard still holds artifacts until they move to the bucket).
+description: Read and write julio's notes and tasks in his Obsidian vault (github jliocsar/vault) through the `vault` CLI. Use when he asks to find, read, write, add to or check something in his notes, tasks, todos or knowledge base, or mentions the vault or Obsidian. Replaced hoard, which is gone; files live in the agents-workspace bucket.
 ---
 
 julio keeps his notes in an Obsidian vault and talks to agents (often from his phone, through Glorp) instead of opening Obsidian himself. You are his interface to it. The vault is a git repo; every machine has a clone, and the CLI keeps clones in sync.

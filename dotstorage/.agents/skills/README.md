@@ -15,7 +15,6 @@ lives here as a real directory, with a relative symlink at
 | `bro`                                | https://github.com/cursor/plugins — `pstack/skills/bro/SKILL.md`                                |                          |
 | `create-formal-verification-skill`   | https://github.com/cursor/plugins — `pstack/skills/create-formal-verification-skill/SKILL.md`   |                          |
 | `file-storage`                       | https://github.com/tigrisdata/skills — `skills/file-storage/SKILL.md`                           | local edits, skipped     |
-| `hoard`                              | https://github.com/jliocsar/hoard — `skills/hoard/SKILL.md`                                     |                          |
 | `interrogate`                        | https://github.com/cursor/plugins — `pstack/skills/interrogate/SKILL.md`                        |                          |
 | `ketchup`                            | https://github.com/cursor/plugins — `pstack/skills/ketchup/SKILL.md`                            |                          |
 | `lx`                                 | https://github.com/jliocsar/lx — `skills/lx/SKILL.md`                                           |                          |
