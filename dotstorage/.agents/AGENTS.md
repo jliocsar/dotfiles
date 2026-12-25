@@ -18,6 +18,14 @@ The user has ADHD. Keep output short and shaped so it's easy to act on.
 
 All temporary work lives in `tmp/` (relative, not `/tmp`), unless the user says otherwise.
 
+## Resources
+
+The machine is shared with the user and other agents. Be mindful of CPU, RAM, disk and Claude Code usage in everything you do.
+
+- CPU and RAM: one heavy thing at a time (a build, a test run, a browser, a big search). Don't start one while another runs.
+- Disk: check free space before writing something big. Delete what you made when you're done (build folders, clones, screenshots, logs).
+- Claude Code usage: the cheapest model that does the job, no subagents for what a few tool calls do, read slices instead of whole files, no polling loops.
+
 ## Tools
 
 The following tools are canonical and take top priority:
