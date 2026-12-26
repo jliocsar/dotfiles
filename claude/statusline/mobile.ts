@@ -10,9 +10,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 import { BOLD, COLORS, ELLIPSIS, THRESHOLDS, WIDTHS } from "./config";
+import { postToGlorp } from "./glorp";
 
 type Limit = { used_percentage?: number; resets_at?: number };
 type Input = {
+  session_id?: string;
   cwd?: string;
   model?: { id?: string; display_name?: string };
   workspace?: { current_dir?: string };
@@ -82,16 +84,20 @@ function formatWindow(n: number | null | undefined): string {
   return `/${Math.round(n / 1000)}k`;
 }
 
+function contextTokens(input: Input): number | null {
+  const u = input.context_window?.current_usage;
+  if (!u) return null;
+  return (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+}
+
 // Tokens in context now, over the window. used_percentage is measured
 // against the auto-compact line (~395k on a 1m window), so it only colors.
 function contextPart(input: Input): Part {
   const ctx = input.context_window;
   const color = ctx?.used_percentage == null ? gray : pctColor(Math.floor(ctx.used_percentage));
-  const u = ctx?.current_usage;
-  const tokens = u
-    ? formatTokens((u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0))
-    : "—";
-  return { text: `${tokens}${formatWindow(ctx?.context_window_size)}`, color };
+  const tokens = contextTokens(input);
+  const count = tokens == null ? "—" : formatTokens(tokens);
+  return { text: `${count}${formatWindow(ctx?.context_window_size)}`, color };
 }
 
 // ─── Row 3: usage limits, % used and time to the reset ───
@@ -174,6 +180,23 @@ async function main() {
     resetRow(input),
   ].filter((r) => r.length > 0);
   process.stdout.write(rows.map((r) => draw(fit(r, columns))).join("\n"));
+
+  const tokens = contextTokens(input);
+  await postToGlorp({
+    session_id: input.session_id,
+    model: input.model?.display_name ?? input.model?.id,
+    effort: input.effort?.level,
+    context:
+      tokens == null
+        ? null
+        : {
+            tokens,
+            window: input.context_window?.context_window_size,
+            used_percentage: input.context_window?.used_percentage,
+          },
+    five_hour: input.rate_limits?.five_hour,
+    seven_day: input.rate_limits?.seven_day,
+  });
 }
 
 main().catch((err) => {
