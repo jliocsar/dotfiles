@@ -7,9 +7,9 @@
   fetchFromGitHub,
 }:
 let
-  version = "0.29.53";
-  binaryHash = "sha256-ktI1R25Bb1p/H3nGD2Xl2HPoLT8CDfMnYtThJAkaGiY=";
-  pluginHash = "sha256-p38qqVjfBnHyMvsLzh56wtBPQNQX/q/g5dtb5EjBGXA=";
+  version = "0.29.54";
+  binaryHash = "sha256-ttiBDYe3p3aiBe1PpgL+nBG1L8UTf1C2Z0Ch68FzTkA=";
+  pluginHash = "sha256-PGA6MCLgoroRHjLRKbI7qrNfCGJ8gesqOd97OIC0gRY=";
 in
 # bun-compiled: stripping or patchelf would break its embedded bundle, so it stays as shipped.
 stdenvNoCC.mkDerivation {
