@@ -18,8 +18,8 @@ pie and its TOML recipes are gone. `jliocsar/pie` is a public archive, and the o
 
 | machine | VM | what it is |
 |---|---|---|
-| `agent-vm-work` | `jc-agent-vm-work` | the work Agent VM: hapana repos, Julio's work loops in Rex |
-| `agent-vm-work-stack` | `jc-agent-vm-work-stack` | the work's heavy box: hapana-gcp's tsc, fastlane's checks, postgres 16 + redis 7 |
+| `agent-vm-work` | `jc-agent-vm-work` | the work Agent VM: work repos, Julio's work loops in Rex |
+| `agent-vm-work-stack` | `jc-agent-vm-work-stack` | the work's heavy box: typechecks and test runs, postgres 16 + redis 7 |
 | `agent-vm-personal` | `jc-agent-vm-personal` | the personal Agent VM: wyrm's agent loop |
 | `agent-vm-personal-2` | `jc-agent-vm-personal-2` | a second, general personal Agent VM, no wyrm builds |
 | `ci-builder` | `jc-ci-builder` | the Builder: self-hosted GitHub runners, the Cache, Deploys |
@@ -38,7 +38,7 @@ nixos/modules/                      exe-dev.nix (the base), agent-vm/, cache.nix
 nixos/updater/                      the lock-bump bot and lock-check
 ```
 
-The integrations (the tailnet, hapana proxies, ...) are in `alchemy.run.ts`, next to the VMs.
+The integrations (the tailnet, proxies, ...) are in `alchemy.run.ts`, next to the VMs.
 
 ## Changing a VM
 
@@ -77,8 +77,7 @@ Say what you'll create or delete, and why, before touching exe.dev VMs. Never ch
 ## Secrets and logins
 
 - Personal VMs: no secrets on the box. Every credential arrives through an exe.dev integration on a tag.
-- The work VM: Julio logs in by hand (gh, gcloud, Claude, PostHog), plus `~/.config/work/secrets.env` (0600),
-  which zsh sources. Never print or copy those values.
+- The work VM: Julio logs in by hand, plus one secrets file (0600) that zsh sources. Never print or copy those values.
 - The Builder's own secrets are agenix files in `nixos/secrets/`. `bootstrap-builder` rekeys them.
 
 ## Lock bumps
