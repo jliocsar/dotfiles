@@ -1,5 +1,10 @@
 vim.g.mapleader = ' '
-vim.g.db_adapter_spanner = 'db#adapter#spanner#'
+
+-- The private repo linked at ~/.dotfiles-private can add to this config too (see zsh/dotfiles.zsh). No link, no-op.
+local private_init = vim.env.HOME .. '/.dotfiles-private/nvim.lua'
+if (vim.uv or vim.loop).fs_stat(private_init) then
+    dofile(private_init)
+end
 
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 

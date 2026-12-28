@@ -89,11 +89,6 @@ dotfiles_custom_claude() {
     system_prompt+=$'\n\n'"$(cat $extra)"
   done
 
-  # CLAUDE_CONFIG_DIR is only set by the claude@<profile> wrappers below.
-  if [[ -n $CLAUDE_CONFIG_DIR ]]; then
-    system_prompt+=$'\n'"$(cat $HOME/.dotfiles/claude/WORK_SYSTEM_PROMPT.md)"
-  fi
-
   local disallowed_tools=("Artifact" "NotebookEdit" "ScheduleWakeup" "PushNotification" "AskUserQuestion" "WebFetch" "RemoteTrigger" "DesignSync" "EnterPlanMode" "ExitPlanMode" "ReportFindings" "SendFeedback")
 
   _claude \
