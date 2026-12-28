@@ -7,7 +7,7 @@ description: Add, edit, or remove hex-dictate's dictation modes in `~/.config/he
 
 `hex-dictate` is the user's Hex wrapper. `Ctrl+Alt+Space` records. The second press opens a Quickshell picker that lists the modes. The chosen mode's prompt rewrites the transcript through `claude -p`, and the result is pasted.
 
-Modes live in `~/.config/hex-dictate/modes.json`, which is a symlink into the dotfiles at `~/.dotfiles/dotstorage/.config/hex-dictate/modes.json`. The picker and the "Dictation Modes" editor window read it on their own, so nothing needs restarting.
+Modes live in `~/.config/hex-dictate/modes.json`, which is a symlink into the dotfiles at `~/.dotfiles/dotstorage/.config/hex-dictate/modes.json`. When `$HEX_DICTATE_MODES` is set, that file is used instead of it: edit that one. The picker and the "Dictation Modes" editor window read it on their own, so nothing needs restarting.
 
 ## Format
 

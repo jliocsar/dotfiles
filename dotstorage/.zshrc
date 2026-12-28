@@ -49,27 +49,5 @@ if [ -f '/home/jliocsar/.local/opt/google-cloud-sdk/completion.zsh.inc' ]; then 
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
 
-# Work
-export ANDROID_HOME=$HOME/Android/Sdk
-export PATH=$PATH:$ANDROID_HOME/emulator
-export PATH=$PATH:$ANDROID_HOME/platform-tools
-export PATH=$PATH:$ANDROID_HOME/tools
-
-# Bug squad manager: the /loop orchestrator, with the Slack channel server attached.
-# Subshell so MCP_PROTOCOL_NEGOTIATION doesn't leak into the shell. Extra flags go before the prompt.
-claude@work:bug-team() {
-  (
-    export MCP_PROTOCOL_NEGOTIATION=legacy
-    claude@work \
-      --name bugsquad-master \
-      --autocompact 250k \
-      --mcp-config "$HOME/.claude-work/skills/bug-squad/channel.mcp.json" \
-      --settings "$HOME/.claude-work/skills/bug-squad/manager.settings.json" \
-      --dangerously-load-development-channels server:bug-squad-slack \
-      "$@" \
-      -- "/loop 15m /bug-squad tick"
-  )
-}
-
 # bun completions
 [ -s "/home/jliocsar/.bun/_bun" ] && source "/home/jliocsar/.bun/_bun"

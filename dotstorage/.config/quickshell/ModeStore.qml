@@ -3,11 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The dictation modes in ~/.config/hex-dictate/modes.json, the file hex-dictate reads.
+// The dictation modes, from the same file hex-dictate reads: $HEX_DICTATE_MODES, or ~/.config/hex-dictate/modes.json.
 Singleton {
     id: root
 
-    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hex-dictate/modes.json"
+    readonly property string path: Quickshell.env("HEX_DICTATE_MODES") || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hex-dictate/modes.json"
     property var modes: []
     property string error: ""
     // Changed outside this store, so an open editor has to reload its fields.

@@ -9,7 +9,7 @@
 #   hex-dictate edit           open the mode editor
 #   hex-dictate modes [list|check]
 #
-# Modes are in ~/.config/hex-dictate/modes.json. A failed rewrite pastes the
+# Modes are in $HEX_DICTATE_MODES, or ~/.config/hex-dictate/modes.json. A failed rewrite pastes the
 # transcript as dictated, so a dictation is never lost.
 set -uo pipefail
 

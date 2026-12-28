@@ -66,7 +66,7 @@ unalias update 2>/dev/null
 update() {
   local rc=0
   sudo apt update -y && sudo apt upgrade -y && sudo apt autoremove -y && sudo apt autoclean -y &&
-    mise self-update -y && mise upgrade && mise -C ~/Projects/Work upgrade node &&
+    mise self-update -y && mise upgrade &&
     { ! systemctl --user -q is-active plannotator-inbox || systemctl --user restart plannotator-inbox; } || rc=$?
   local apps=0
   (cd ~ && mise run system:update) || apps=$?
@@ -84,7 +84,10 @@ alias dotfiles="__assert_dotfiles && $HOME/.dotfiles/dotfiles.pl"
 alias _claude="claude"
 
 dotfiles_custom_claude() {
-  local system_prompt="$(cat $HOME/.dotfiles/claude/SYSTEM_PROMPT.md)"
+  local system_prompt="$(cat $HOME/.dotfiles/claude/SYSTEM_PROMPT.md)" extra
+  for extra in $CLAUDE_PROMPT_EXTRA; do
+    system_prompt+=$'\n\n'"$(cat $extra)"
+  done
 
   # CLAUDE_CONFIG_DIR is only set by the claude@<profile> wrappers below.
   if [[ -n $CLAUDE_CONFIG_DIR ]]; then
@@ -107,9 +110,16 @@ dotfiles_custom_claude() {
 alias claude="dotfiles_custom_claude"
 alias claude:ralph="$HOME/.dotfiles/claude/ralph.sh"
 
-typeset -A CLAUDE_PROFILES=(
-  work "$HOME/.claude-work"
-)
+# claude@<name> for each entry: name -> its CLAUDE_CONFIG_DIR
+typeset -A CLAUDE_PROFILES=()
+# files added to the end of the system prompt
+typeset -a CLAUDE_PROMPT_EXTRA=()
+
+# A private repo can add to this shell (profiles, prompt files, aliases, wrappers): link it at ~/.dotfiles-private.
+# Its init.zsh runs here, after the functions above and before the claude@<name> ones are made. No link, no-op.
+if [[ -r $HOME/.dotfiles-private/init.zsh ]]; then
+  source $HOME/.dotfiles-private/init.zsh
+fi
 
 for _claude_profile in ${(k)CLAUDE_PROFILES}; do
   _claude_dir=${CLAUDE_PROFILES[$_claude_profile]}
@@ -126,7 +136,6 @@ unset _claude_profile _claude_dir _claude_variant
 alias claude:usage="claude -p '/usage'"
 
 alias c="claude"
-alias cw="claude@work"
 alias cm="cd ~/.dotfiles && claude && cd -"
 
 ## functions

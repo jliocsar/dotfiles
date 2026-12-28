@@ -1,6 +1,6 @@
 ---
 name: agent-vms
-description: "How Julio's exe.dev Agent VMs work and how to change them from the laptop, covering the jliocsar/iac NixOS flake and alchemy stack, deploys from the Builder, Recipes, lock bumps and dotfiles. Use when the user mentions agent VMs, pods, the work or personal VM, jc-ci-builder, the Updater, iac, agents-machines, or setting up a new machine for agents."
+description: "How Julio's exe.dev Agent VMs work and how to change them from the laptop, covering the jliocsar/iac NixOS flake and alchemy stack, deploys from the Builder, Recipes, lock bumps and dotfiles. Use when the user mentions agent VMs, pods, a personal VM, jc-ci-builder, the Updater, iac, agents-machines, or setting up a new machine for agents."
 ---
 
 # Agent VMs
@@ -18,8 +18,6 @@ pie and its TOML recipes are gone. `jliocsar/pie` is a public archive, and the o
 
 | machine | VM | what it is |
 |---|---|---|
-| `agent-vm-work` | `jc-agent-vm-work` | the work Agent VM: work repos, Julio's work loops in Rex |
-| `agent-vm-work-stack` | `jc-agent-vm-work-stack` | the work's heavy box: typechecks and test runs, postgres 16 + redis 7 |
 | `agent-vm-personal` | `jc-agent-vm-personal` | the personal Agent VM: wyrm's agent loop |
 | `agent-vm-personal-2` | `jc-agent-vm-personal-2` | a second, general personal Agent VM, no wyrm builds |
 | `ci-builder` | `jc-ci-builder` | the Builder: self-hosted GitHub runners, the Cache, Deploys |
@@ -77,7 +75,6 @@ Say what you'll create or delete, and why, before touching exe.dev VMs. Never ch
 ## Secrets and logins
 
 - Personal VMs: no secrets on the box. Every credential arrives through an exe.dev integration on a tag.
-- The work VM: Julio logs in by hand, plus one secrets file (0600) that zsh sources. Never print or copy those values.
 - The Builder's own secrets are agenix files in `nixos/secrets/`. `bootstrap-builder` rekeys them.
 
 ## Lock bumps
