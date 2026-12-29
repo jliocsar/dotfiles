@@ -12,12 +12,12 @@
 }:
 let
   pname = "paper";
-  version = "0.5.20";
+  version = "0.5.21";
 
   src = fetchurl {
     url = "https://download.paper.design/linux/appImage";
     name = "paper-desktop-${version}.AppImage";
-    hash = "sha256-310GjeGf1s0ZLbnBHg5KMlN49JilRkS6+ESTN52y9qU=";
+    hash = "sha256-jf/nRO5KcbfUHtQC/SL3uaodP+tAjXWL821zEffqTxc=";
   };
 
   extracted = appimageTools.extract { inherit pname version src; };
