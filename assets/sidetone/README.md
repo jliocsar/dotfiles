@@ -13,7 +13,6 @@ Source and renderer: ~/Projects/sidetone-research. Send with `sidetone-ping <sen
 | glorp.png | glorp (design/identity/app-icon-512.png) |
 | wyrm.png | wyrm (assets/logo/wyrm-logo.png) |
 | pie.png | pie (the fish pie from its README) |
-| hapana.png | Work, Steel's work pings |
 | generic.png | every other personal project |
 | flint.png | Flint: the glorp-proto clover, bot-avatars default colour (stored avatar, JC 12-16) |
 | steel.png | Steel: the glorp-proto mech, bot-avatars default colour (stored avatar, JC 12-16) |
