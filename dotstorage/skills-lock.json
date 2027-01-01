@@ -35,12 +35,6 @@
       "source": "tigrisdata/skills",
       "sourceType": "github"
     },
-    "hoard": {
-      "computedHash": "a5f163fc949a2b19698bcfa56e12875afa1d3d5428dc3b0bb20a19aef0e0ba23",
-      "skillPath": "skills/hoard/SKILL.md",
-      "source": "jliocsar/hoard",
-      "sourceType": "github"
-    },
     "interrogate": {
       "commit": "ff7fef59d8ac8536d08708e1478b23a7877165bb",
       "computedHash": "45b67702b12e70485937b5efb0f1217d198ee2bbc8393b70877a3fb496102bdd",
